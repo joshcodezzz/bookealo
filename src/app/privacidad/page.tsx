@@ -14,6 +14,7 @@ const sections: LegalSection[] = [
       <ul>
         <li>De tu cuenta: nombre, teléfono, correo electrónico y contraseña (guardada cifrada; nadie puede leerla).</li>
         <li>De tus reservas: negocio, servicio, fecha, hora, precio y estado.</li>
+        <li>Si reservas sin crear cuenta: el nombre y el teléfono que escribes, que se guardan con esa reserva.</li>
         <li>De tus mensajes: el texto que envías a un negocio por el chat.</li>
       </ul>
     ),
