@@ -127,7 +127,9 @@ export function BusinessServicesSection({
               Reservar este turno
             </Button>
             <p className="text-center text-[13px] text-[#86868b] sm:text-right">
-              O elige otro día u hora en los servicios de abajo.
+              {userRole === null
+                ? "Sin crear cuenta, en menos de 45 segundos."
+                : "O elige otro día u hora en los servicios de abajo."}
             </p>
           </div>
         </div>
