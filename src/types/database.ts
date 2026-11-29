@@ -453,6 +453,15 @@ export type Database = {
         };
         Returns: string;
       };
+      create_guest_booking: {
+        Args: {
+          p_service_id: string;
+          p_start: string;
+          p_name: string;
+          p_phone: string;
+        };
+        Returns: { booking_id: string; slot_start: string; slot_end: string; price: number | null }[];
+      };
       admin_approve_application: {
         Args: {
           p_application: string;
