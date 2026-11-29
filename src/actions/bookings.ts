@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
   fetchAvailableSlotsForDate,
   isValidDateString,
@@ -137,6 +138,114 @@ export async function createCustomerBookingAction(input: {
   return {
     ok: true,
     booking,
+  };
+}
+
+// Límite simple por IP (por instancia del servidor) para las reservas sin cuenta.
+// La base de datos aplica además sus propios límites por teléfono y por servicio.
+const GUEST_WINDOW_MS = 10 * 60_000;
+const GUEST_MAX_PER_WINDOW = 6;
+const guestHits = new Map<string, { count: number; start: number }>();
+
+function guestRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = guestHits.get(ip);
+  if (!entry || now - entry.start > GUEST_WINDOW_MS) {
+    if (guestHits.size > 5000) guestHits.clear();
+    guestHits.set(ip, { count: 1, start: now });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > GUEST_MAX_PER_WINDOW;
+}
+
+/**
+ * Reserva como invitado: sin cuenta, solo con nombre y teléfono.
+ * Queda en estado pendiente hasta que el negocio la confirme, igual que la de un cliente.
+ */
+export async function createGuestBookingAction(input: {
+  serviceId: string;
+  dateStr: string;
+  startTime: string;
+  name: string;
+  phone: string;
+  /** Campo trampa: las personas no lo ven; si llega con texto, es un bot. */
+  website?: string;
+}): Promise<CreateBookingResult> {
+  const serviceId = input.serviceId.trim();
+  const dateStr = input.dateStr.trim();
+  const startTime = input.startTime.trim();
+  const name = input.name.trim().replace(/\s+/g, " ");
+  const phone = input.phone.trim();
+  const digits = phone.replace(/\D/g, "");
+
+  if (input.website) {
+    return { ok: false, error: "No pudimos completar tu reserva. Intenta nuevamente.", code: "VALIDATION" };
+  }
+  if (!serviceId || !isValidDateString(dateStr) || !/^\d{2}:\d{2}$/.test(startTime)) {
+    return { ok: false, error: "Los datos de la reserva no son válidos.", code: "VALIDATION" };
+  }
+  if (name.length < 2 || name.length > 80) {
+    return { ok: false, error: "Escribe tu nombre.", code: "VALIDATION" };
+  }
+  if (digits.length < 7 || digits.length > 15) {
+    return { ok: false, error: "Escribe un teléfono válido, con sus 8 dígitos.", code: "VALIDATION" };
+  }
+  if (!isWithinBookingWindow(dateStr, 14)) {
+    return { ok: false, error: "Solo puedes reservar con hasta 14 días de anticipación.", code: "VALIDATION" };
+  }
+
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (guestRateLimited(ip)) {
+    return {
+      ok: false,
+      error: "Hiciste varias reservas seguidas. Espera unos minutos o crea una cuenta.",
+      code: "VALIDATION",
+    };
+  }
+
+  const supabase = await createClient();
+  const availability = await fetchAvailableSlotsForDate(supabase, serviceId, dateStr);
+  if (availability.error) return { ok: false, error: availability.error, code: "VALIDATION" };
+  if (availability.isClosed) {
+    return { ok: false, error: "Este servicio está cerrado en la fecha seleccionada.", code: "VALIDATION" };
+  }
+  const matchedSlot = availability.slots.find((slot) => slot.startTime === startTime);
+  if (!matchedSlot) {
+    return {
+      ok: false,
+      error: "Ese horario ya está ocupado. Por favor elige otra franja disponible.",
+      code: "SLOT_TAKEN",
+    };
+  }
+
+  const { data, error } = await supabase.rpc("create_guest_booking", {
+    p_service_id: serviceId,
+    p_start: matchedSlot.startIso,
+    p_name: name,
+    p_phone: phone,
+  });
+  const row = data?.[0];
+
+  if (error || !row) {
+    const rawMsg = error?.message ?? "";
+    return {
+      ok: false,
+      // Los mensajes de la función ya vienen en español y pensados para la persona.
+      error: rawMsg && !/permission|function|schema/i.test(rawMsg) ? rawMsg : "No pudimos completar tu reserva. Intenta nuevamente.",
+      code: rawMsg.includes("Ese horario ya está ocupado") ? "SLOT_TAKEN" : "VALIDATION",
+    };
+  }
+
+  return {
+    ok: true,
+    booking: {
+      id: row.booking_id,
+      start_time: row.slot_start,
+      end_time: row.slot_end,
+      total_price: row.price,
+      status: "pending",
+    },
   };
 }
 
