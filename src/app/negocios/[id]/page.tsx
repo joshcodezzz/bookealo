@@ -274,6 +274,7 @@ export default async function BusinessDetailPage({
             name: business.name,
             zone: business.zone,
             cancellation_policy: business.cancellation_policy,
+            phone: business.phone,
           }}
           services={servicesWithSchedules}
           days={next14Days}
