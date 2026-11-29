@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { createCustomerBookingAction } from "@/actions/bookings";
+import { createCustomerBookingAction, createGuestBookingAction } from "@/actions/bookings";
 import { Badge, BookingStatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +16,7 @@ import {
 import { Sheet } from "@/components/ui/Sheet";
 import type { AvailabilityResult, AvailableSlot } from "@/lib/availability";
 import { formatUSD } from "@/lib/currency";
+import { PAYMENT_DEMO_ENABLED, paymentDemoHref } from "@/lib/payment-demo";
 import {
   buildPanamaISO,
   formatPanamaDateLong,
@@ -36,6 +37,8 @@ export type BookableBusiness = {
   name: string;
   zone: string | null;
   cancellation_policy: string | null;
+  /** Teléfono del negocio, para que quien reserva sin cuenta sepa a quién llamar. */
+  phone?: string | null;
 };
 
 export type BookableService = {
@@ -86,6 +89,10 @@ export function BookingSheet({
   const [submitting, setSubmitting] = useState(false);
   const [reloadCounter, setReloadCounter] = useState(0);
   const [confirmedPrice, setConfirmedPrice] = useState<number | null>(null);
+  // Reserva sin cuenta: nombre y teléfono, más un campo trampa que las personas no ven.
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestTrap, setGuestTrap] = useState("");
 
   const pendingInitialTimeRef = useRef<string | null>(initialSlotTime ?? null);
 
@@ -140,9 +147,7 @@ export function BookingSheet({
           );
           if (matched) {
             setSelectedSlot(matched);
-            if (isAuthenticated) {
-              setStep("summary");
-            }
+            setStep("summary");
           } else {
             setBookingError(
               "El horario que habías elegido ya no está disponible. Elige otra franja.",
@@ -185,18 +190,33 @@ export function BookingSheet({
     if (!selectedSlot) return;
 
     if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent(returnPath)}`);
-      return;
+      if (guestName.trim().length < 2) {
+        setBookingError("Escribe tu nombre para reservar.");
+        return;
+      }
+      if (guestPhone.replace(/\D/g, "").length < 7) {
+        setBookingError("Escribe un teléfono válido para que el negocio pueda contactarte.");
+        return;
+      }
     }
 
     setSubmitting(true);
     setBookingError(null);
 
-    const result = await createCustomerBookingAction({
-      serviceId: service.id,
-      dateStr: selectedDate,
-      startTime: selectedSlot.startTime,
-    });
+    const result = isAuthenticated
+      ? await createCustomerBookingAction({
+          serviceId: service.id,
+          dateStr: selectedDate,
+          startTime: selectedSlot.startTime,
+        })
+      : await createGuestBookingAction({
+          serviceId: service.id,
+          dateStr: selectedDate,
+          startTime: selectedSlot.startTime,
+          name: guestName,
+          phone: guestPhone,
+          website: guestTrap,
+        });
 
     setSubmitting(false);
 
@@ -277,33 +297,62 @@ export function BookingSheet({
                 <Button
                   fullWidth
                   size="lg"
-                  onClick={() =>
-                    router.push(`/login?next=${encodeURIComponent(returnPath)}`)
-                  }
+                  loading={submitting}
+                  onClick={handleConfirmBooking}
                 >
-                  Iniciar sesión para reservar
+                  {submitting ? "Enviando solicitud..." : "Reservar sin crear cuenta"}
                 </Button>
                 <p className="text-center text-[13px] text-[#86868b]">
-                  ¿No tienes cuenta?{" "}
+                  ¿Ya tienes cuenta?{" "}
+                  <Link
+                    href={`/login?next=${encodeURIComponent(returnPath)}`}
+                    className="bk-ul font-medium"
+                  >
+                    Inicia sesión
+                  </Link>{" "}
+                  o{" "}
                   <Link
                     href={`/registro?next=${encodeURIComponent(returnPath)}`}
                     className="bk-ul font-medium"
                   >
-                    Regístrate aquí
+                    regístrate
                   </Link>
                 </p>
               </>
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Link
-              href="/mis-reservas"
-              onClick={onClose}
-              className="bk-cta h-12 flex-1 px-6 text-[15px]"
-            >
-              Ver mis reservas
-            </Link>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+            {PAYMENT_DEMO_ENABLED && selectedSlot && (
+              <Link
+                href={paymentDemoHref({
+                  amount: confirmedPrice ?? service.price,
+                  service: service.name,
+                  business: business.name,
+                  when: `${readableDate}, ${formatPanamaTime(selectedSlot.startIso)}`,
+                })}
+                className="bk-cta h-12 basis-full px-6 text-[15px]"
+              >
+                Continuar al pago (demostración)
+              </Link>
+            )}
+            {isAuthenticated ? (
+              <Link
+                href="/mis-reservas"
+                onClick={onClose}
+                className={`${PAYMENT_DEMO_ENABLED ? "bk-tx inline-flex items-center justify-center rounded-full border border-white/15 text-[#f5f5f7] hover:bg-white/[0.06]" : "bk-cta"} h-12 flex-1 px-6 text-[15px]`}
+              >
+                Ver mis reservas
+              </Link>
+            ) : (
+              <Link
+                href="/registro"
+                onClick={onClose}
+                className={`${PAYMENT_DEMO_ENABLED ? "bk-tx inline-flex items-center justify-center rounded-full border border-white/15 text-[#f5f5f7] hover:bg-white/[0.06]" : "bk-cta"} h-12 flex-1 px-6 text-[15px]`}
+              >
+                Crear cuenta para la próxima
+              </Link>
+            )}
             <Button variant="secondary" size="lg" onClick={onClose}>
               Cerrar
             </Button>
@@ -520,13 +569,86 @@ export function BookingSheet({
             </div>
           </Card>
 
+          {!isAuthenticated && (
+            <div className="space-y-3">
+              <div>
+                <h5 className="text-[16px] font-semibold tracking-[-0.015em] text-[#f5f5f7]">Tus datos</h5>
+                <p className="mt-0.5 text-[13px] text-[#86868b]">
+                  Sin crear cuenta. El negocio los usa para confirmar tu reserva.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label htmlFor="guest-name" className="block text-[13px] font-medium text-[#f5f5f7]/80">
+                    Nombre
+                  </label>
+                  <input
+                    id="guest-name"
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    maxLength={80}
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    className="h-12 w-full rounded-[14px] border border-white/[0.09] bg-[#1a1a1c] px-4 text-[16px] text-[#f5f5f7] placeholder-[#86868b] outline-none focus:border-white/25"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="guest-phone" className="block text-[13px] font-medium text-[#f5f5f7]/80">
+                    Teléfono o WhatsApp
+                  </label>
+                  <input
+                    id="guest-phone"
+                    name="tel"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                    maxLength={30}
+                    placeholder="6000-0000"
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                    className="h-12 w-full rounded-[14px] border border-white/[0.09] bg-[#1a1a1c] px-4 text-[16px] text-[#f5f5f7] placeholder-[#86868b] outline-none focus:border-white/25"
+                  />
+                </div>
+              </div>
+              {/* Campo trampa para bots: oculto para personas y lectores de pantalla. */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="guest-website">Sitio web</label>
+                <input
+                  id="guest-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={guestTrap}
+                  onChange={(e) => setGuestTrap(e.target.value)}
+                />
+              </div>
+              <p className="text-[12px] leading-[1.45] text-[#86868b]">
+                Al reservar aceptas los{" "}
+                <Link href="/terminos" className="bk-ul">
+                  Términos
+                </Link>{" "}
+                y la{" "}
+                <Link href="/privacidad" className="bk-ul">
+                  Privacidad
+                </Link>
+                .
+              </p>
+            </div>
+          )}
+
           <div className="border-t border-white/[0.09] pt-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[rgba(245,245,247,0.44)]">
               Política de cancelación
             </p>
             <p className="mt-2 text-[13px] leading-relaxed text-[#86868b]">
               {business.cancellation_policy?.trim() ||
-                "Puedes cancelar desde Mis reservas. Para cambios de última hora contacta directamente al negocio."}
+                (isAuthenticated
+                  ? "Puedes cancelar desde Mis reservas. Para cambios de última hora contacta directamente al negocio."
+                  : "Para cambiar o cancelar, contacta directamente al negocio.")}
             </p>
           </div>
 
@@ -548,14 +670,25 @@ export function BookingSheet({
             <h4 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#f5f5f7]">
               Solicitud enviada, esperando confirmación del negocio
             </h4>
-            <p className="text-[14px] leading-relaxed text-[#86868b]">
-              Puedes consultar el estado o cancelar tu solicitud en cualquier
-              momento desde{" "}
-              <strong className="font-medium text-[#f5f5f7]">
-                Mis reservas
-              </strong>
-              .
-            </p>
+            {isAuthenticated ? (
+              <p className="text-[14px] leading-relaxed text-[#86868b]">
+                Puedes consultar el estado o cancelar tu solicitud en cualquier
+                momento desde{" "}
+                <strong className="font-medium text-[#f5f5f7]">
+                  Mis reservas
+                </strong>
+                .
+              </p>
+            ) : (
+              <p className="text-[14px] leading-relaxed text-[#86868b]">
+                Guarda esta pantalla. El negocio te contactará al{" "}
+                <strong className="font-medium text-[#f5f5f7] tabular-nums">{guestPhone.trim()}</strong> para
+                confirmar.{" "}
+                {business.phone
+                  ? `Para cambiar o cancelar, llama al ${business.phone}.`
+                  : "Para cambiar o cancelar, contacta directamente al negocio."}
+              </p>
+            )}
           </div>
 
           <Card variant="surface" className="space-y-2 p-5 text-left text-[14px]">
