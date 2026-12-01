@@ -245,11 +245,116 @@ html {
   text-decoration-color: var(--ink);
 }
 
-/* Animación de entrada editorial */
+/* Animación de entrada editorial: sube, se enfoca y se asienta */
 @keyframes bk-rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(18px) scale(0.985);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.bk-rise {
+  animation: bk-rise 800ms var(--spring-smooth) backwards;
+}
+
+/* Aparición al hacer scroll (la activa MotionObserver; sin JS todo queda visible) */
+html.bk-js [data-reveal]:not([data-in]) {
+  opacity: 0;
+}
+
+[data-reveal][data-in="go"] {
+  animation: bk-rise 800ms var(--spring-smooth) backwards;
+  animation-delay: var(--rd, 0ms);
+}
+
+/* Titular del inicio: las palabras entran una tras otra */
+@keyframes bk-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.bk-word {
+  display: inline-block;
+  animation: bk-word 900ms var(--spring-smooth) backwards;
+  animation-delay: calc(var(--w, 0) * 70ms + 80ms);
+}
+
+/* Hojas y diálogos: entran con resorte, el fondo se funde */
+@keyframes bk-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bk-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes bk-sheet-side {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bk-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bk-backdrop {
+  animation: bk-fade 280ms ease-out backwards;
+}
+
+.bk-sheet-panel {
+  animation: bk-sheet-up 520ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+@media (min-width: 900px) {
+  .bk-sheet-panel {
+    animation-name: bk-sheet-side;
+  }
+}
+
+.bk-pop {
+  animation: bk-pop 420ms cubic-bezier(0.34, 1.3, 0.64, 1) backwards;
+}
+
+/* Pasos dentro de la hoja de reserva */
+@keyframes bk-step {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -257,8 +362,105 @@ html {
   }
 }
 
-.bk-rise {
-  animation: bk-rise var(--dur-enter) var(--spring-smooth) backwards;
+.bk-step {
+  animation: bk-step 420ms var(--spring-smooth) backwards;
+}
+
+/* Confirmación: el círculo entra con rebote y la marca se dibuja */
+@keyframes bk-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bk-check-draw {
+  from {
+    stroke-dashoffset: -23;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.bk-check-pop {
+  animation: bk-check-pop 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.bk-check-draw polyline {
+  stroke-dasharray: 23;
+  animation: bk-check-draw 420ms 260ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+/* Barra inferior móvil: el icono activo rebota al seleccionarse */
+@keyframes bk-tab-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.bk-tab-pop {
+  animation: bk-tab-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Portada con profundidad: la imagen se desplaza más lento que la página.
+   Mejora progresiva: solo donde el navegador admite animaciones ligadas al scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes bk-parallax {
+      from {
+        transform: scale(1.12) translateY(-5%);
+      }
+      to {
+        transform: scale(1.12) translateY(5%);
+      }
+    }
+
+    /* El marco (que recorta con overflow) mide su paso por la pantalla;
+       la imagen de dentro se mueve según ese recorrido. */
+    .bk-parallax-frame {
+      view-timeline: --bk-parallax block;
+    }
+
+    .bk-parallax {
+      animation: bk-parallax linear both;
+      animation-duration: 1ms;
+      animation-timeline: --bk-parallax;
+      animation-range: cover 0% cover 100%;
+      will-change: transform;
+    }
+  }
+}
+
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+  }
+}
+
+/* Barra superior: más sólida al bajar */
+.bk-glass-nav {
+  transition:
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+html[data-scrolled] header.bk-glass-nav {
+  background: rgba(16, 16, 17, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
 /* Microinteracción en carátulas */

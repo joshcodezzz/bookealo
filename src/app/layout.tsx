@@ -4,6 +4,7 @@ import {
   AppShell,
   type NextBookingPreview,
 } from "@/components/layout/AppShell";
+import { MotionObserver } from "@/components/layout/MotionObserver";
 import { getAuthContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileRow } from "@/types/database";
@@ -173,6 +174,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           {children}
         </AppShell>
+        <MotionObserver />
       </body>
     </html>
   );
