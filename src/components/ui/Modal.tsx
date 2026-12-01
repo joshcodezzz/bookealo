@@ -40,10 +40,10 @@ export function Modal({
       aria-labelledby="modal-title"
     >
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-md"
+        className="bk-backdrop fixed inset-0 bg-black/75 backdrop-blur-md"
         onClick={onClose}
       />
-      <div className="bk-rise relative z-10 w-full max-w-md rounded-[24px] border border-white/10 bg-[#161618] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+      <div className="bk-pop relative z-10 w-full max-w-md rounded-[24px] border border-white/10 bg-[#161618] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2

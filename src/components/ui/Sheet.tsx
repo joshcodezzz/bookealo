@@ -47,11 +47,11 @@ export function Sheet({
       aria-label={title ?? "Panel de detalles"}
     >
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity"
+        className="bk-backdrop fixed inset-0 bg-black/75 backdrop-blur-md"
         onClick={onClose}
       />
 
-      <div className="fixed inset-x-0 bottom-0 top-[calc(var(--sat)+16px)] mx-auto flex max-w-[600px] flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-[#111113] shadow-[0_24px_80px_rgba(0,0,0,0.8)] min-[900px]:inset-y-0 min-[900px]:left-auto min-[900px]:right-0 min-[900px]:top-0 min-[900px]:mx-0 min-[900px]:w-[480px] min-[900px]:max-w-full min-[900px]:rounded-l-[24px] min-[900px]:rounded-tr-none min-[900px]:border-y-0 min-[900px]:border-r-0">
+      <div className="bk-sheet-panel fixed inset-x-0 bottom-0 top-[calc(var(--sat)+16px)] mx-auto flex max-w-[600px] flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-[#111113] shadow-[0_24px_80px_rgba(0,0,0,0.8)] min-[900px]:inset-y-0 min-[900px]:left-auto min-[900px]:right-0 min-[900px]:top-0 min-[900px]:mx-0 min-[900px]:w-[480px] min-[900px]:max-w-full min-[900px]:rounded-l-[24px] min-[900px]:rounded-tr-none min-[900px]:border-y-0 min-[900px]:border-r-0">
         <div className="relative border-b border-white/[0.09] bg-[#161618] px-6 pb-5 pt-3.5 min-[900px]:pt-6">
           <div className="mx-auto mb-3.5 h-[4px] w-9 rounded-full bg-white/25 min-[900px]:hidden" />
           <button
