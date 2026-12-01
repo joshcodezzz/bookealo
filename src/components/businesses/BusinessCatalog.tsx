@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Artwork } from "@/components/ui/Artwork";
 import { SuggestedForYou } from "@/components/businesses/SuggestedForYou";
 import { Button } from "@/components/ui/Button";
@@ -70,7 +70,8 @@ function BusinessCard({ business }: { business: CatalogBusiness }) {
   return (
     <Link
       href={`/negocios/${business.id}`}
-      className="group flex flex-col rounded-[18px] bg-[#1d1d1f] p-3 transition-transform duration-300 hover:scale-[1.015] min-[900px]:p-4"
+      data-reveal
+      className="group flex flex-col rounded-[18px] bg-[#1d1d1f] p-3 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] hover:scale-[1.015] active:scale-[0.985] min-[900px]:p-4"
     >
       <Artwork
         src={business.cover_image_url}
@@ -308,6 +309,7 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
         key={category}
         type="button"
         aria-pressed={active}
+        data-reveal
         onClick={() => pickCategory(category)}
         onPointerMove={trackGlow}
         className={`bk-glow group relative flex min-h-[116px] cursor-pointer flex-col justify-between rounded-[18px] border p-4 text-left transition-[transform,border-color,background-color] duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] min-[900px]:min-h-[150px] min-[900px]:p-6 ${
@@ -353,7 +355,13 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
       <section className="bk-rise bg-black pb-10 pt-12 text-center min-[900px]:pb-14 min-[900px]:pt-20">
         <Container className="flex flex-col items-center">
           <h1 className="max-w-[820px] text-[36px] font-semibold leading-[1.1] tracking-[-0.009em] text-[#f5f5f7] min-[900px]:text-[64px] min-[900px]:leading-[1.0625]">
-            Reserva lo que necesitas en Panamá
+            {"Reserva lo que necesitas en Panamá".split(" ").map((word, index) => (
+              <span key={index}>
+                <span className="bk-word" style={{ "--w": index } as CSSProperties}>
+                  {word}
+                </span>{" "}
+              </span>
+            ))}
           </h1>
           <p className="mt-3 max-w-[620px] text-[17px] leading-[1.47] text-[#86868b] min-[900px]:text-[24px] min-[900px]:leading-[1.33]">
             Elige el horario que te queda y reserva sin llamar.
@@ -467,9 +475,13 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
       {showSuggestions && <SuggestedForYou businesses={businesses} />}
 
       {/* Cuadrícula de categorías */}
-      <section aria-labelledby="bk-categorias" className="pb-14 min-[900px]:pb-20">
+      <section
+        aria-labelledby="bk-categorias"
+        className="bk-rise pb-14 min-[900px]:pb-20"
+        style={{ animationDelay: "140ms" }}
+      >
         <Container>
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 min-[900px]:mb-6">
+          <div data-reveal className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 min-[900px]:mb-6">
             <h2
               id="bk-categorias"
               className="text-[28px] font-semibold leading-[1.14] tracking-[-0.01em] text-[#f5f5f7] min-[900px]:text-[40px] min-[900px]:leading-[1.1]"
@@ -495,7 +507,7 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
             <div className="space-y-8">
               {CATEGORY_GROUPS.map((group) => (
                 <div key={group.title}>
-                  <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#86868b]">
+                  <h3 data-reveal className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#86868b]">
                     {group.title}
                   </h3>
                   <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-3 min-[900px]:gap-4">
@@ -520,7 +532,7 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
         className="scroll-mt-14 bg-black pb-16 min-[900px]:pb-24"
       >
         <Container>
-          <div className="mb-6 flex items-baseline justify-between gap-4 border-t border-white/[0.12] pt-6 min-[900px]:mb-8">
+          <div data-reveal className="mb-6 flex items-baseline justify-between gap-4 border-t border-white/[0.12] pt-6 min-[900px]:mb-8">
             <h2 className="text-[21px] font-semibold tracking-[-0.01em] text-[#f5f5f7] min-[900px]:text-[24px]">
               {selectedInfo ? selectedInfo.label : hasActiveFilter ? "Resultados" : "Todos los negocios"}
             </h2>
@@ -585,7 +597,7 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
             <div className="space-y-12 min-[900px]:space-y-16">
               {groups.map((group) => (
                 <section key={group.category} aria-labelledby={`cat-${group.category}`}>
-                  <div className="mb-4 flex items-baseline justify-between gap-4 min-[900px]:mb-5">
+                  <div data-reveal className="mb-4 flex items-baseline justify-between gap-4 min-[900px]:mb-5">
                     <h3
                       id={`cat-${group.category}`}
                       className="text-[19px] font-semibold tracking-[-0.01em] text-[#f5f5f7] min-[900px]:text-[21px]"
