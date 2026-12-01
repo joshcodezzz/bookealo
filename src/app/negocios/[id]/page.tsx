@@ -234,16 +234,18 @@ export default async function BusinessDetailPage({
 
       {/* Portada independiente */}
       <div
-        className="group bk-rise relative mt-12 h-[240px] overflow-hidden rounded-[24px] sm:h-[340px] min-[900px]:mt-20 min-[900px]:h-[460px]"
+        className="group bk-rise bk-parallax-frame relative isolate mt-12 h-[240px] overflow-hidden rounded-[24px] sm:h-[340px] min-[900px]:mt-20 min-[900px]:h-[460px]"
         style={{ animationDelay: "160ms" }}
       >
-        <Artwork
-          src={business.cover_image_url}
-          alt={`Carátula de ${business.name}`}
-          seed={business.id}
-          size="cover"
-          className="rounded-none"
-        />
+        <div className="bk-parallax h-full w-full">
+          <Artwork
+            src={business.cover_image_url}
+            alt={`Carátula de ${business.name}`}
+            seed={business.id}
+            size="cover"
+            className="rounded-none"
+          />
+        </div>
         {canChat && (
           <form
             action={startConversationAction.bind(null, business.id)}
@@ -264,10 +266,8 @@ export default async function BusinessDetailPage({
       )}
 
       {/* Servicios activos + flujo de reserva interactivo */}
-      <div
-        className="bk-rise mt-16 min-[900px]:mt-32"
-        style={{ animationDelay: "240ms" }}
-      >
+      {/* Sin animación en este contenedor: la hoja de reserva vive dentro y es de posición fija. */}
+      <div className="mt-16 min-[900px]:mt-32">
         <BusinessServicesSection
           business={{
             id: business.id,
@@ -291,8 +291,8 @@ export default async function BusinessDetailPage({
 
       {/* Política de cancelación e información de pago */}
       <section
-        className="bk-rise mt-16 grid gap-12 sm:grid-cols-2 min-[900px]:mt-32 min-[900px]:gap-16"
-        style={{ animationDelay: "320ms" }}
+        data-reveal
+        className="mt-16 grid gap-12 sm:grid-cols-2 min-[900px]:mt-32 min-[900px]:gap-16"
       >
         <div className="border-t border-white/10 pt-6">
           <h2 className="text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#f5f5f7]">
