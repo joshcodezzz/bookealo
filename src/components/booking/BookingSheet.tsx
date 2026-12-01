@@ -361,7 +361,7 @@ export function BookingSheet({
       }
     >
       {step === "select" && (
-        <div className="space-y-7 pt-5">
+        <div className="bk-step space-y-7 pt-5">
           {bookingError && (
             <div
               role="alert"
@@ -494,7 +494,7 @@ export function BookingSheet({
       )}
 
       {step === "summary" && selectedSlot && (
-        <div className="space-y-6 pt-5">
+        <div className="bk-step space-y-6 pt-5">
           <button
             type="button"
             disabled={submitting}
@@ -661,9 +661,9 @@ export function BookingSheet({
       )}
 
       {step === "confirmed" && selectedSlot && (
-        <div className="space-y-6 pt-8 text-center">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#0071e3] text-white">
-            <CheckIcon className="h-7 w-7" />
+        <div className="bk-step space-y-6 pt-8 text-center">
+          <div className="bk-check-pop mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#0071e3] text-white">
+            <CheckIcon className="bk-check-draw h-7 w-7" />
           </div>
 
           <div className="space-y-2">
