@@ -119,5 +119,21 @@ export default async function HomePage() {
   // «Para ti» solo se ofrece a clientes con sesión iniciada.
   const { profile } = await getAuthContext();
 
-  return <BusinessCatalog businesses={catalogBusinesses} showSuggestions={profile?.role === "customer"} />;
+  // Segundo enlace del encabezado: adonde tiene sentido ir según quién mira.
+  const accountLink =
+    profile?.role === "customer"
+      ? { href: "/mis-reservas", label: "Ver mis reservas" }
+      : profile?.role === "business_owner"
+        ? { href: "/panel", label: "Ir a mi panel" }
+        : profile?.role === "super_admin"
+          ? { href: "/admin", label: "Ir al panel de admin" }
+          : { href: "/login", label: "Iniciar sesión" };
+
+  return (
+    <BusinessCatalog
+      businesses={catalogBusinesses}
+      showSuggestions={profile?.role === "customer"}
+      accountLink={accountLink}
+    />
+  );
 }
