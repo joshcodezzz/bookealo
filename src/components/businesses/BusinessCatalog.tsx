@@ -53,6 +53,8 @@ export type CatalogBusiness = {
   todayFirstSlot: string | null;
   /** Reservas reales (pendientes o confirmadas) creadas en los últimos 30 días */
   recentBookings: number;
+  /** Ficha informativa: sin servicios cargados, todavía no se puede reservar aquí */
+  listedOnly?: boolean;
 };
 
 type BusinessCatalogProps = {
@@ -324,6 +326,8 @@ export function BusinessCatalog({
   };
 
   const selectedInfo = selectedCategory ? CATEGORIES[selectedCategory] : null;
+  // Solo se sugieren negocios que ya se pueden reservar.
+  const bookable = useMemo(() => businesses.filter((b) => !b.listedOnly), [businesses]);
   // Lo que más decide una reserva es si hay turno hoy: va en el primer estante.
   const availableNow = useMemo(
     () => businesses.filter((b) => b.todayFirstSlot !== null).slice(0, 8),
@@ -521,7 +525,7 @@ export function BusinessCatalog({
       {/* «Para ti»: se mantiene montado para no volver a pedir las sugerencias al quitar un filtro */}
       {showSuggestions && (
         <div hidden={hasActiveFilter}>
-          <SuggestedForYou businesses={businesses} />
+          <SuggestedForYou businesses={bookable} />
         </div>
       )}
 
@@ -565,7 +569,9 @@ export function BusinessCatalog({
                       title={
                         availableToday > 0
                           ? `${availableToday} con turnos libres hoy.`
-                          : "Mira horarios y precios."
+                          : prices.length > 0
+                            ? "Mira horarios y precios."
+                            : "Pronto, con reservas en línea."
                       }
                       description={prices.length > 0 ? `Desde ${formatUSD(Math.min(...prices))}` : undefined}
                       actionLabel={`Ver todo en ${info.label}`}

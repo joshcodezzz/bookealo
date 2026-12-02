@@ -23,6 +23,8 @@ export type ShelfBusiness = {
   todayFirstSlot: string | null;
   /** Reservas reales de los últimos 30 días */
   recentBookings: number;
+  /** Ficha informativa: el negocio aún no recibe reservas aquí (no tiene servicios cargados). */
+  listedOnly?: boolean;
 };
 
 /** La prueba social solo aparece cuando el número es real y significativo */
@@ -187,7 +189,7 @@ export function BusinessShelfCard({
   reveal?: boolean;
 }) {
   const today = business.todayFirstSlot ? `Hoy desde ${business.todayFirstSlot}` : null;
-  const topLine = eyebrow ?? today;
+  const topLine = business.listedOnly ? "Aún sin reservas aquí" : (eyebrow ?? today);
   const place = [context, business.zone || "Panamá", eyebrow && today ? today : null]
     .filter(Boolean)
     .join(" · ");
@@ -234,7 +236,13 @@ export function BusinessShelfCard({
       </div>
       <div className={`flex flex-1 flex-col ${c.body}`}>
         {topLine && (
-          <p className="text-[12px] font-semibold leading-[1.33] text-[#34c470] tabular-nums">{topLine}</p>
+          <p
+            className={`text-[12px] font-semibold leading-[1.33] tabular-nums ${
+              business.listedOnly ? "text-[#86868b]" : "text-[#34c470]"
+            }`}
+          >
+            {topLine}
+          </p>
         )}
         <h3 className={`mt-1 line-clamp-2 font-semibold leading-[1.24] tracking-[-0.022em] text-[#f5f5f7] ${c.title}`}>
           {business.name}
@@ -247,7 +255,11 @@ export function BusinessShelfCard({
         )}
         <div className={`mt-auto flex items-end justify-between gap-3 ${c.foot}`}>
           <p className="text-[14px] leading-[1.43] text-[#f5f5f7] tabular-nums">
-            {business.minPrice !== null ? `Desde ${formatUSD(business.minPrice)}` : "Ver horarios"}
+            {business.listedOnly
+              ? "Ver ficha"
+              : business.minPrice !== null
+                ? `Desde ${formatUSD(business.minPrice)}`
+                : "Ver horarios"}
           </p>
           <span
             aria-hidden="true"
