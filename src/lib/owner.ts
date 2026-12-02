@@ -66,6 +66,7 @@ export type OwnerBookingWithDetails = {
   customer_id: string | null;
   contactName: string | null;
   contactPhone: string | null;
+  source: BookingRow["source"];
   isManual: boolean;
   isBlocked: boolean;
   bucket: "pending" | "upcoming" | "history";
@@ -95,7 +96,7 @@ export async function loadOwnerPanelData(ownerId: string): Promise<{
     supabase
       .from("bookings")
       .select(
-        "id, service_id, customer_id, guest_name, guest_phone, start_time, end_time, status, total_price, notes, created_at",
+        "id, service_id, customer_id, guest_name, guest_phone, start_time, end_time, status, total_price, notes, created_at, source",
       )
       .in("service_id", serviceIds)
       .order("start_time", { ascending: true }),
@@ -124,7 +125,8 @@ export async function loadOwnerPanelData(ownerId: string): Promise<{
       const endMs = Date.parse(booking.end_time);
       const isFutureOrOngoing = !Number.isNaN(endMs) && endMs >= nowMs;
       const isBlocked = booking.status === "blocked";
-      const isManual = !isBlocked && booking.customer_id === null;
+      // Manual = la creó el dueño. Las de invitados también llegan sin cuenta, pero vienen de Bookealo.
+      const isManual = !isBlocked && booking.source === "manual";
 
       let contactName: string | null = null;
       let contactPhone: string | null = null;
@@ -160,6 +162,7 @@ export async function loadOwnerPanelData(ownerId: string): Promise<{
         customer_id: booking.customer_id,
         contactName,
         contactPhone,
+        source: booking.source ?? "bookealo",
         isManual,
         isBlocked,
         bucket,
