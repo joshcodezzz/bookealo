@@ -265,6 +265,32 @@ export default async function BusinessDetailPage({
         </div>
       )}
 
+      {serviceList.length === 0 && !business.owner_id ? (
+        /* Ficha informativa: nadie administra este negocio aquí y no hay nada que reservar. */
+        <section
+          aria-labelledby="bk-sin-reservas"
+          className="bk-rise mt-16 rounded-[28px] bg-[#1d1d1f] p-7 min-[900px]:mt-24 min-[900px]:p-10"
+          style={{ animationDelay: "200ms" }}
+        >
+          <h2
+            id="bk-sin-reservas"
+            className="text-[24px] font-semibold leading-[1.17] tracking-[-0.012em] text-[#f5f5f7] min-[900px]:text-[28px]"
+          >
+            Este negocio todavía no recibe reservas en Bookealo.
+          </h2>
+          <p className="mt-3 max-w-[620px] text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]">
+            Esta ficha se creó con información pública. El negocio no la ha reclamado y, por ahora,
+            no tiene relación con Bookealo. Para reservar, contáctalo directamente.
+          </p>
+          <p className="mt-6 text-[16px] text-[#f5f5f7] min-[900px]:text-[17px]">
+            ¿Es tu negocio?{" "}
+            <Link href="/publicar" className="bk-link">
+              Actívalo gratis
+            </Link>
+          </p>
+        </section>
+      ) : (
+        <>
       {/* Servicios activos + flujo de reserva interactivo */}
       {/* Sin animación en este contenedor: la hoja de reserva vive dentro y es de posición fija. */}
       <div className="mt-16 min-[900px]:mt-32">
@@ -288,6 +314,7 @@ export default async function BusinessDetailPage({
           }
         />
       </div>
+
 
       {/* Política de cancelación e información de pago */}
       <section
@@ -314,6 +341,8 @@ export default async function BusinessDetailPage({
           </p>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }
