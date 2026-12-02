@@ -37,6 +37,31 @@
   color-scheme: dark;
 }
 
+/* Modo día: paleta clara de Apple. El modo noche (arriba) es el predeterminado;
+   el modo día solo se activa cuando la persona lo elige (html[data-theme="light"]). */
+html[data-theme="light"] {
+  --bg: #f5f5f7;
+  --s1: #ffffff;
+  --surface: #ffffff;
+  --s2: #ffffff;
+  --raised: #f0f0f5;
+  --s3: #e8e8ed;
+
+  --ink: #1d1d1f;
+  --ink2: rgba(29, 29, 31, 0.72);
+  --sub: #6e6e73;
+  --ink3: rgba(29, 29, 31, 0.48);
+
+  --hair: rgba(0, 0, 0, 0.1);
+  --hair-subtle: rgba(0, 0, 0, 0.08);
+  --link: #0066cc;
+
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-nav: rgba(250, 250, 252, 0.8);
+
+  color-scheme: light;
+}
+
 @theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--ink);
@@ -55,7 +80,6 @@
 
 html {
   background: var(--bg);
-  color-scheme: dark;
   overscroll-behavior-y: none;
 }
 
@@ -452,6 +476,76 @@ html.bk-js [data-reveal]:not([data-in]) {
 }
 
 /* Barra superior: más sólida al bajar */
+html[data-theme="light"] .bk-glass {
+  border-color: rgba(0, 0, 0, 0.08) rgba(0, 0, 0, 0.05) rgba(0, 0, 0, 0.05) rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"][data-scrolled] header.bk-glass-nav {
+  background: rgba(250, 250, 252, 0.92);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+}
+
+html[data-theme="light"] .bk-mglass {
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 20px 52px -25px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="light"] .bk-mpanel {
+  background: rgba(0, 0, 0, 0.035);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+/* Esqueletos de carga: gris claro sobre las superficies blancas */
+html[data-theme="light"] .animate-pulse.bg-\[\#1a1a1c\],
+html[data-theme="light"] .animate-pulse .bg-\[\#1a1a1c\],
+html[data-theme="light"] .animate-pulse .bg-\[\#161618\] {
+  background-color: #e8e8ed;
+}
+
+/* Líneas de las gráficas dibujadas en blanco */
+html[data-theme="light"] svg [stroke="#fff"] {
+  stroke: #000;
+}
+
+/* Inicio de sesión en modo día: escenario claro, mismo haz de luz */
+html[data-theme="light"] .bk-stage-floor {
+  background: radial-gradient(
+    ellipse 38% 58% at calc(50% + var(--lx) * 7%) 44%,
+    #ffffff 0%,
+    #f3f6fb 40%,
+    #eceff4 70%,
+    #f5f5f7 90%
+  );
+}
+
+html[data-theme="light"] .bk-stage-beam {
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+}
+
+html[data-theme="light"] .bk-stage-rings i {
+  border-color: rgba(0, 102, 204, 0.3);
+}
+
+html[data-theme="light"] .bk-stage-vignette {
+  background: radial-gradient(ellipse 75% 80% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.06) 100%);
+}
+
+/* Al cambiar de modo, los colores pasan con suavidad */
+html.bk-theme-anim,
+html.bk-theme-anim *,
+html.bk-theme-anim *::before,
+html.bk-theme-anim *::after {
+  transition:
+    background-color 350ms ease,
+    border-color 350ms ease,
+    color 350ms ease,
+    fill 350ms ease !important;
+}
+
 .bk-glass-nav {
   transition:
     background-color 300ms ease,
@@ -654,7 +748,7 @@ html[data-scrolled] header.bk-glass-nav {
 
 @media (prefers-reduced-transparency: reduce) {
   .bk-mglass {
-    background: #161618;
+    background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -902,5 +996,317 @@ html[data-scrolled] header.bk-glass-nav {
 
   :focus-visible {
     outline-width: 3px;
+  }
+}
+
+/* Modo día para las clases de color del código. Generado: cada color del modo noche
+   tiene su equivalente de la paleta clara de Apple. Código nuevo: preferir bg-background,
+   text-foreground, bg-surface y text-muted, que ya cambian solos. */
+@layer utilities {
+  :where(html[data-theme="light"]) .bg-\[\#050507\] {
+    @apply bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#0a2e18\] {
+    @apply bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#111113\] {
+    @apply bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#111113\]\/60 {
+    @apply bg-[#ffffff]/60;
+  }
+  :where(html[data-theme="light"]) .bg-\[\#161618\] {
+    @apply bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#1a1a1c\] {
+    @apply bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .hover\:bg-\[\#1c2230\] {
+    @apply hover:bg-[#e8f2ff];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#1d1d1f\] {
+    @apply bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .group-hover\:bg-\[\#1d1d1f\] {
+    @apply group-hover:bg-[#f0f0f5];
+  }
+  :where(html[data-theme="light"]) .hover\:bg-\[\#1f1f22\] {
+    @apply hover:bg-[#f0f0f5];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#222225\] {
+    @apply bg-[#e8e8ed];
+  }
+  :where(html[data-theme="light"]) .focus\:bg-\[\#222225\] {
+    @apply focus:bg-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .hover\:bg-\[\#222225\] {
+    @apply hover:bg-[#f0f0f5];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#26262a\] {
+    @apply bg-[#e9e9eb];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#2997ff\] {
+    @apply bg-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#2997ff\]\/10 {
+    @apply bg-[#0066cc]/10;
+  }
+  :where(html[data-theme="light"]) .group-hover\:bg-\[\#2c2c2e\] {
+    @apply group-hover:bg-[#e8e8ed];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#34c470\] {
+    @apply bg-[#248a3d];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#34c470\]\/\[0\.18\] {
+    @apply bg-[#248a3d]/[0.18];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#c7c7cc\] {
+    @apply bg-[#86868b];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#f5f5f7\] {
+    @apply bg-[#1d1d1f];
+  }
+  :where(html[data-theme="light"]) .bg-\[\#ff9f0a\]\/15 {
+    @apply bg-[#c93400]/15;
+  }
+  :where(html[data-theme="light"]) .bg-\[\#ff9f0a\]\/\[0\.18\] {
+    @apply bg-[#c93400]/[0.18];
+  }
+  :where(html[data-theme="light"]) .bg-black {
+    @apply bg-[#f5f5f7];
+  }
+  :where(html[data-theme="light"]) .bg-white\/10 {
+    @apply bg-black/[0.06];
+  }
+  :where(html[data-theme="light"]) .bg-white\/25 {
+    @apply bg-black/[0.15];
+  }
+  :where(html[data-theme="light"]) .bg-white\/\[0\.06\] {
+    @apply bg-black/[0.036];
+  }
+  :where(html[data-theme="light"]) .bg-white\/\[0\.08\] {
+    @apply bg-black/[0.048];
+  }
+  :where(html[data-theme="light"]) .bg-white\/\[0\.09\] {
+    @apply bg-black/[0.054];
+  }
+  :where(html[data-theme="light"]) .bg-white\/\[0\.12\] {
+    @apply bg-black/[0.072];
+  }
+  :where(html[data-theme="light"]) .bg-white\/\[0\.22\] {
+    @apply bg-black/[0.132];
+  }
+  :where(html[data-theme="light"]) .group-hover\:bg-white\/\[0\.22\] {
+    @apply group-hover:bg-black/[0.132];
+  }
+  :where(html[data-theme="light"]) .hover\:bg-white\/\[0\.06\] {
+    @apply hover:bg-black/[0.036];
+  }
+  :where(html[data-theme="light"]) .hover\:bg-white\/\[0\.14\] {
+    @apply hover:bg-black/[0.084];
+  }
+  :where(html[data-theme="light"]) .border-\[\#2997ff\] {
+    @apply border-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .border-\[\#2997ff\]\/40 {
+    @apply border-[#0066cc]/40;
+  }
+  :where(html[data-theme="light"]) .border-\[\#2997ff\]\/45 {
+    @apply border-[#0066cc]/45;
+  }
+  :where(html[data-theme="light"]) .border-\[\#2997ff\]\/50 {
+    @apply border-[#0066cc]/50;
+  }
+  :where(html[data-theme="light"]) .hover\:border-\[\#2997ff\]\/60 {
+    @apply hover:border-[#0066cc]/60;
+  }
+  :where(html[data-theme="light"]) .border-\[\#34c470\] {
+    @apply border-[#248a3d];
+  }
+  :where(html[data-theme="light"]) .border-\[\#34c470\]\/20 {
+    @apply border-[#248a3d]/20;
+  }
+  :where(html[data-theme="light"]) .border-\[\#34c470\]\/30 {
+    @apply border-[#248a3d]/30;
+  }
+  :where(html[data-theme="light"]) .border-\[\#34c470\]\/40 {
+    @apply border-[#248a3d]/40;
+  }
+  :where(html[data-theme="light"]) .border-\[\#34c470\]\/45 {
+    @apply border-[#248a3d]/45;
+  }
+  :where(html[data-theme="light"]) .border-\[\#34c470\]\/50 {
+    @apply border-[#248a3d]/50;
+  }
+  :where(html[data-theme="light"]) .hover\:border-\[\#34c470\] {
+    @apply hover:border-[#248a3d];
+  }
+  :where(html[data-theme="light"]) .border-\[\#64d2ff\]\/20 {
+    @apply border-[#0071a4]/20;
+  }
+  :where(html[data-theme="light"]) .border-\[\#b996ff\]\/20 {
+    @apply border-[#8944ab]/20;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff6961\]\/20 {
+    @apply border-[#e30000]/20;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff6961\]\/25 {
+    @apply border-[#e30000]/25;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff6961\]\/30 {
+    @apply border-[#e30000]/30;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff6961\]\/40 {
+    @apply border-[#e30000]/40;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff6961\]\/60 {
+    @apply border-[#e30000]/60;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff9f0a\]\/30 {
+    @apply border-[#c93400]/30;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff9f0a\]\/40 {
+    @apply border-[#c93400]/40;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff9f0a\]\/45 {
+    @apply border-[#c93400]/45;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ff9f0a\]\/50 {
+    @apply border-[#c93400]/50;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ffa530\]\/20 {
+    @apply border-[#c93400]/20;
+  }
+  :where(html[data-theme="light"]) .border-\[\#ffa530\]\/25 {
+    @apply border-[#c93400]/25;
+  }
+  :where(html[data-theme="light"]) .border-white\/10 {
+    @apply border-black/10;
+  }
+  :where(html[data-theme="light"]) .border-white\/15 {
+    @apply border-black/15;
+  }
+  :where(html[data-theme="light"]) .border-white\/20 {
+    @apply border-black/20;
+  }
+  :where(html[data-theme="light"]) .border-white\/25 {
+    @apply border-black/25;
+  }
+  :where(html[data-theme="light"]) .border-white\/30 {
+    @apply border-black/30;
+  }
+  :where(html[data-theme="light"]) .border-white\/\[0\.05\] {
+    @apply border-black/[0.05];
+  }
+  :where(html[data-theme="light"]) .border-white\/\[0\.08\] {
+    @apply border-black/[0.08];
+  }
+  :where(html[data-theme="light"]) .border-white\/\[0\.09\] {
+    @apply border-black/[0.09];
+  }
+  :where(html[data-theme="light"]) .border-white\/\[0\.12\] {
+    @apply border-black/[0.12];
+  }
+  :where(html[data-theme="light"]) .border-white\/\[0\.14\] {
+    @apply border-black/[0.14];
+  }
+  :where(html[data-theme="light"]) .border-white\/\[0\.16\] {
+    @apply border-black/[0.16];
+  }
+  :where(html[data-theme="light"]) .focus\:border-white\/25 {
+    @apply focus:border-black/25;
+  }
+  :where(html[data-theme="light"]) .hover\:border-white\/18 {
+    @apply hover:border-black/18;
+  }
+  :where(html[data-theme="light"]) .hover\:border-white\/20 {
+    @apply hover:border-black/20;
+  }
+  :where(html[data-theme="light"]) .hover\:border-white\/40 {
+    @apply hover:border-black/40;
+  }
+  :where(html[data-theme="light"]) .divide-white\/\[0\.08\] {
+    @apply divide-black/[0.08];
+  }
+  :where(html[data-theme="light"]) .placeholder-\[\#86868b\] {
+    @apply placeholder-[#6e6e73];
+  }
+  :where(html[data-theme="light"]) .ring-\[\#2997ff\] {
+    @apply ring-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .group-focus-visible\:ring-\[\#2997ff\] {
+    @apply group-focus-visible:ring-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .text-\[\#0a2e18\] {
+    @apply text-[#ffffff];
+  }
+  :where(html[data-theme="light"]) .text-\[\#2997ff\] {
+    @apply text-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .text-\[\#34c470\] {
+    @apply text-[#248a3d];
+  }
+  :where(html[data-theme="light"]) .text-\[\#5be08f\] {
+    @apply text-[#248a3d];
+  }
+  :where(html[data-theme="light"]) .text-\[\#64b5ff\] {
+    @apply text-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .text-\[\#64d2ff\] {
+    @apply text-[#0071a4];
+  }
+  :where(html[data-theme="light"]) .text-\[\#86868b\] {
+    @apply text-[#6e6e73];
+  }
+  :where(html[data-theme="light"]) .text-\[\#86868b\]\/60 {
+    @apply text-[#6e6e73]/60;
+  }
+  :where(html[data-theme="light"]) .text-\[\#a1a1a6\] {
+    @apply text-[#6e6e73];
+  }
+  :where(html[data-theme="light"]) .text-\[\#b996ff\] {
+    @apply text-[#8944ab];
+  }
+  :where(html[data-theme="light"]) .text-\[\#b996ff\]\/85 {
+    @apply text-[#8944ab]/85;
+  }
+  :where(html[data-theme="light"]) .text-\[\#c7c7cc\] {
+    @apply text-[#86868b];
+  }
+  :where(html[data-theme="light"]) .text-\[\#f5f5f7\] {
+    @apply text-[#1d1d1f];
+  }
+  :where(html[data-theme="light"]) .text-\[\#f5f5f7\]\/75 {
+    @apply text-[#1d1d1f]/75;
+  }
+  :where(html[data-theme="light"]) .text-\[\#f5f5f7\]\/80 {
+    @apply text-[#1d1d1f]/80;
+  }
+  :where(html[data-theme="light"]) .text-\[\#f5f5f7\]\/85 {
+    @apply text-[#1d1d1f]/85;
+  }
+  :where(html[data-theme="light"]) .text-\[\#f5f5f7\]\/90 {
+    @apply text-[#1d1d1f]/90;
+  }
+  :where(html[data-theme="light"]) .hover\:text-\[\#f5f5f7\] {
+    @apply hover:text-[#1d1d1f];
+  }
+  :where(html[data-theme="light"]) .text-\[\#ff6961\] {
+    @apply text-[#e30000];
+  }
+  :where(html[data-theme="light"]) .text-\[\#ff9f0a\] {
+    @apply text-[#c93400];
+  }
+  :where(html[data-theme="light"]) .text-\[\#ffa530\] {
+    @apply text-[#c93400];
+  }
+  :where(html[data-theme="light"]) .text-\[\#ffb340\] {
+    @apply text-[#c93400];
+  }
+  :where(html[data-theme="light"]) .text-\[rgba\(245\,245\,247\,0\.44\)\] {
+    @apply text-[rgba(29,29,31,0.48)];
+  }
+  :where(html[data-theme="light"]) .text-black {
+    @apply text-white;
   }
 }

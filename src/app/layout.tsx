@@ -104,9 +104,9 @@ async function loadShellExtras(
       .select("id")
       .eq("owner_id", userId)
       // Si una cuenta tiene más de un negocio, el panel usa el más antiguo en vez de fallar.
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
     if (!business) return { navBadgeCount: 0, nextBooking: null };
 
@@ -142,7 +142,9 @@ async function loadUnreadMessages(
   // RLS ya limita el resultado a las conversaciones del usuario.
   const { data, error } = await supabase
     .from("conversations")
-    .select("customer_id, last_message_at, last_sender_id, customer_read_at, owner_read_at")
+    .select(
+      "customer_id, last_message_at, last_sender_id, customer_read_at, owner_read_at",
+    )
     .not("last_message_at", "is", null)
     .order("last_message_at", { ascending: false })
     .limit(200);
@@ -150,8 +152,12 @@ async function loadUnreadMessages(
 
   return data.filter((c) => {
     if (!c.last_message_at || c.last_sender_id === userId) return false;
-    const readAt = c.customer_id === userId ? c.customer_read_at : c.owner_read_at;
-    return !readAt || new Date(readAt).getTime() < new Date(c.last_message_at).getTime();
+    const readAt =
+      c.customer_id === userId ? c.customer_read_at : c.owner_read_at;
+    return (
+      !readAt ||
+      new Date(readAt).getTime() < new Date(c.last_message_at).getTime()
+    );
   }).length;
 }
 
@@ -163,7 +169,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   ]);
 
   return (
-    <html lang="es" className={`${inter.variable} h-full antialiased`}>
+    <html
+      lang="es"
+      className={`${inter.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Aplica el modo día antes de pintar si la persona lo eligió; si no, queda el modo noche. */}
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("bk-theme")==="light"){document.documentElement.dataset.theme="light";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#f5f5f7")}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full bg-black text-[#f5f5f7]">
         <AppShell
           userEmail={user?.email ?? null}
