@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { logoutAction } from "@/actions/auth";
 import { Artwork } from "@/components/ui/Artwork";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import {
   BookingsIcon,
   CalendarIcon,
@@ -229,12 +230,15 @@ export function AppShell({
             >
               Bookealo
             </Link>
-            <Link
-              href="/"
-              className="bk-tx text-[14px] text-[#86868b] hover:text-[#f5f5f7]"
-            >
-              Explorar
-            </Link>
+            <div className="flex items-center gap-4">
+              <ThemeToggle />
+              <Link
+                href="/"
+                className="bk-tx text-[14px] text-[#86868b] hover:text-[#f5f5f7]"
+              >
+                Explorar
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -248,7 +252,10 @@ export function AppShell({
   // La portada usa secciones a sangre completa, como apple.com
   const isFullBleed = pathname === "/";
 
-  const footerColumns: { title: string; links: { href: string; label: string }[] }[] = [
+  const footerColumns: {
+    title: string;
+    links: { href: string; label: string }[];
+  }[] = [
     {
       title: "Explorar",
       links: [
@@ -289,9 +296,7 @@ export function AppShell({
   ];
 
   const showMiniBar =
-    role === "customer" &&
-    Boolean(nextBooking) &&
-    pathname !== "/mis-reservas";
+    role === "customer" && Boolean(nextBooking) && pathname !== "/mis-reservas";
 
   return (
     <div className="min-h-screen bg-black text-[#f5f5f7]">
@@ -337,6 +342,7 @@ export function AppShell({
 
           {/* Acción derecha */}
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             {isAuthenticated && profile ? (
               <>
                 <Link
