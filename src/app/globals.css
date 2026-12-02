@@ -497,7 +497,76 @@ html[data-scrolled] header.bk-glass-nav {
   display: none;
 }
 
-/* Brillo que sigue al cursor en las tarjetas de categoría (azul de acción) */
+/* Portada tipo tienda: estantes horizontales que llegan hasta el borde de la pantalla.
+   Las tarjetas arrancan alineadas con el contenido y siguen de largo por la derecha. */
+.bk-shelf-wrap {
+  container-type: inline-size;
+}
+
+.bk-shelf {
+  --shelf-gutter: 24px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--shelf-gutter);
+  scrollbar-width: none;
+}
+
+.bk-shelf::-webkit-scrollbar {
+  display: none;
+}
+
+/* A partir de 900 px el margen lateral es el del contenedor centrado de 1024 px. */
+@supports (width: 1cqw) {
+  @media (min-width: 900px) {
+    .bk-shelf {
+      --shelf-gutter: max(22px, calc((100cqw - 1024px) / 2 + 22px));
+    }
+  }
+}
+
+.bk-shelf-track {
+  display: flex;
+  gap: 20px;
+  width: max-content;
+  min-width: 100%;
+  /* Arriba y abajo queda aire para que la tarjeta crezca al pasar el cursor sin recortarse. */
+  padding: 6px var(--shelf-gutter) 10px;
+}
+
+.bk-shelf-track > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+/* Fila de categorías: si caben todas, se reparten el ancho; si no, se deslizan. */
+.bk-shelf-track--fill {
+  gap: 8px;
+}
+
+.bk-shelf-track--fill > * {
+  flex: 0 0 100px;
+}
+
+@media (min-width: 1024px) {
+  .bk-shelf-track--fill {
+    width: 100%;
+  }
+
+  .bk-shelf-track--fill > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* Fondo de la tarjeta para negocios: azul de acción con anillos suaves. */
+.bk-promo-art {
+  background:
+    radial-gradient(circle at 78% 86%, transparent 0 58px, rgba(255, 255, 255, 0.1) 59px 60px, transparent 61px 118px, rgba(255, 255, 255, 0.08) 119px 120px, transparent 121px 178px, rgba(255, 255, 255, 0.06) 179px 180px, transparent 181px),
+    linear-gradient(160deg, #0a84ff 0%, #0058b8 55%, #002a5c 100%);
+}
+
+/* Brillo que sigue al cursor en las tarjetas (azul de acción) */
 .bk-glow {
   --gx: 50%;
   --gy: 50%;
