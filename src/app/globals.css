@@ -619,6 +619,19 @@ html[data-scrolled] header.bk-glass-nav {
   }
 }
 
+/* En pantallas muy anchas el estante no se sale por la derecha: queda dentro de la
+   misma columna que el resto, para que no quede un hueco solo a la izquierda.
+   Los bordes se desvanecen para que se note que hay más tarjetas. */
+@media (min-width: 1400px) {
+  .bk-shelf {
+    --shelf-gutter: 22px;
+    max-width: 1024px;
+    margin-inline: auto;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  }
+}
+
 .bk-shelf-track {
   display: flex;
   gap: 20px;
