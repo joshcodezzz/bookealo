@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { missingWhatsAppConfig, normalizePhone, sendWhatsAppReminder, type ReminderParams } from "@/lib/reminders/whatsapp";
@@ -15,6 +16,13 @@ import type { Database } from "@/types/database";
  * Mientras falte algo responde 503 y no toca la cola: los avisos siguen en 'queued'.
  */
 
+/** Compara sin filtrar por tiempo de respuesta cuántos caracteres acertó quien prueba. */
+function sameSecret(received: string, expected: string): boolean {
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 const BATCH = 40;
 const MAX_ATTEMPTS = 3;
 
@@ -31,7 +39,7 @@ export async function POST(request: Request) {
 
   // Sin secreto configurado no se puede autenticar a nadie.
   if (!secret) return NextResponse.json({ error: "No configurado", missing }, { status: 503 });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
   if (missing.length > 0 || !serviceKey || !supabaseUrl) {
