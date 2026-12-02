@@ -82,6 +82,10 @@ function Container({
 
 const TAGLINE = "Reserva lo que necesitas en Panamá.";
 
+/** Ley de Hick: cuántas opciones se muestran de entrada en cada punto de decisión. */
+const VISIBLE_CATEGORIES = 5;
+const MAX_TODAY = 4;
+
 const HEADER_LINK = "inline-flex items-center gap-1 text-[17px] text-[#2997ff] hover:underline";
 
 /** Razones para reservar aquí: cada una describe algo que el sitio ya hace. */
@@ -162,17 +166,27 @@ export function BusinessCatalog({
       BusinessCategory,
       number
     >;
+    // Solo cuenta lo que ya se puede reservar; las fichas informativas no suman.
     businesses.forEach((b) => {
-      counts[b.category] += 1;
+      if (!b.listedOnly) counts[b.category] += 1;
     });
     return counts;
   }, [businesses]);
 
+  // Ley de Hick: a la vista solo las categorías con más oferta; el resto va detrás de «Más».
+  const [showAllCategories, setShowAllCategories] = useState(false);
+
   // Primero las categorías que ya tienen negocios, de más a menos; las demás llevan «Pronto».
   // La fila de categorías y los estantes siguen este mismo orden.
   const orderedCategories = useMemo(
-    () => [...CATEGORY_ORDER].sort((a, b) => countByCategory[b] - countByCategory[a]),
-    [countByCategory],
+    () => {
+      const listed = (c: BusinessCategory) =>
+        businesses.filter((b) => b.category === c && b.listedOnly).length;
+      return [...CATEGORY_ORDER].sort(
+        (a, b) => countByCategory[b] - countByCategory[a] || listed(b) - listed(a),
+      );
+    },
+    [countByCategory, businesses],
   );
 
   const zones = useMemo(() => {
@@ -270,8 +284,11 @@ export function BusinessCatalog({
   const filteredBusinesses = useMemo(() => {
     const list = usingSmart && smartMatches ? smartMatches : literalMatches;
     // Lo que se puede reservar hoy va primero; el resto conserva su orden.
+    // Y las fichas informativas, que no se pueden reservar, quedan al final.
     return [...list].sort(
-      (a, b) => Number(Boolean(b.todayFirstSlot)) - Number(Boolean(a.todayFirstSlot)),
+      (a, b) =>
+        Number(Boolean(a.listedOnly)) - Number(Boolean(b.listedOnly)) ||
+        Number(Boolean(b.todayFirstSlot)) - Number(Boolean(a.todayFirstSlot)),
     );
   }, [usingSmart, smartMatches, literalMatches]);
 
@@ -291,15 +308,19 @@ export function BusinessCatalog({
   );
 
   // Sin filtros se agrupa por categoría, para que los precios se comparen entre iguales.
+  // Un estante por categoría, solo con negocios que ya se pueden reservar.
   const groups = useMemo(() => {
     if (hasActiveFilter) return null;
     return orderedCategories
       .map((category) => ({
         category,
-        items: filteredBusinesses.filter((b) => b.category === category),
+        items: filteredBusinesses.filter((b) => b.category === category && !b.listedOnly),
       }))
       .filter((g) => g.items.length > 0);
   }, [hasActiveFilter, filteredBusinesses, orderedCategories]);
+
+  // Las fichas informativas van juntas en un solo estante, al final.
+  const comingSoon = useMemo(() => businesses.filter((b) => b.listedOnly), [businesses]);
 
   const clearFilters = () => {
     setQuery("");
@@ -330,11 +351,18 @@ export function BusinessCatalog({
   const bookable = useMemo(() => businesses.filter((b) => !b.listedOnly), [businesses]);
   // Lo que más decide una reserva es si hay turno hoy: va en el primer estante.
   const availableNow = useMemo(
-    () => businesses.filter((b) => b.todayFirstSlot !== null).slice(0, 8),
+    () => businesses.filter((b) => b.todayFirstSlot !== null).slice(0, MAX_TODAY),
     [businesses],
   );
 
   const selectedIsEmpty = selectedCategory ? countByCategory[selectedCategory] === 0 : false;
+  // Si la categoría elegida está entre las ocultas, la fila se muestra completa.
+  const categoriesExpanded =
+    showAllCategories ||
+    (selectedCategory !== null && orderedCategories.indexOf(selectedCategory) >= VISIBLE_CATEGORIES);
+  const visibleCategories = categoriesExpanded
+    ? orderedCategories
+    : orderedCategories.slice(0, VISIBLE_CATEGORIES);
 
   return (
     <div className="pb-16 min-[900px]:pb-24">
@@ -486,7 +514,7 @@ export function BusinessCatalog({
       >
         <div className="bk-shelf">
           <div className="bk-shelf-track bk-shelf-track--fill">
-            {orderedCategories.map((category) => {
+            {visibleCategories.map((category) => {
               const info = CATEGORIES[category];
               const count = countByCategory[category];
               const active = selectedCategory === category;
@@ -518,6 +546,36 @@ export function BusinessCatalog({
                 </button>
               );
             })}
+            {orderedCategories.length > VISIBLE_CATEGORIES && (
+              <button
+                type="button"
+                aria-expanded={categoriesExpanded}
+                onClick={() => setShowAllCategories((v) => !v)}
+                className="group flex cursor-pointer flex-col items-center text-center outline-none"
+              >
+                <span className="grid h-[72px] w-[72px] place-items-center rounded-[22px] border border-white/[0.14] text-[#f5f5f7]/90 transition-[background-color,transform] duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-hover:bg-[#1d1d1f] group-active:scale-[0.94] group-focus-visible:ring-2 group-focus-visible:ring-[#2997ff]">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-7 w-7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  >
+                    {categoriesExpanded ? <path d="M6 12h12" /> : <path d="M12 6v12M6 12h12" />}
+                  </svg>
+                </span>
+                <span className="mt-3 block text-[14px] font-semibold leading-[1.22] tracking-[-0.016em] text-[#f5f5f7]">
+                  {categoriesExpanded ? "Menos" : "Más"}
+                </span>
+                <span className="mt-1 block text-[12px] leading-[1.33] text-[#86868b] tabular-nums">
+                  {categoriesExpanded
+                    ? "Ocultar"
+                    : `${orderedCategories.length - VISIBLE_CATEGORIES} categorías`}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </nav>
@@ -594,6 +652,25 @@ export function BusinessCatalog({
                 </section>
               );
             })}
+
+            {comingSoon.length > 0 && (
+              <section aria-labelledby="bk-pronto">
+                <ShelfHeading
+                  id="bk-pronto"
+                  lead="Próximamente."
+                  rest="Negocios que aún no reciben reservas aquí."
+                />
+                <Shelf label="Próximamente">
+                  {comingSoon.map((business) => (
+                    <BusinessShelfCard
+                      key={business.id}
+                      business={business}
+                      context={CATEGORIES[business.category].label}
+                    />
+                  ))}
+                </Shelf>
+              </section>
+            )}
 
             <section aria-labelledby="bk-razones">
               <ShelfHeading id="bk-razones" lead="Por qué Bookealo." rest="Reservar debería ser así de simple." />
