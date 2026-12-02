@@ -21,14 +21,14 @@ export default async function HomePage() {
   // `category` llega con la migración 20261127000100; si aún no existe, se consulta sin ella.
   let businessesQuery = await supabase
     .from("businesses")
-    .select("id, name, zone, cover_image_url, amenities, category")
+    .select("id, name, zone, cover_image_url, amenities, category, owner_id")
     .eq("is_active", true)
     .order("created_at", { ascending: true });
 
   if (businessesQuery.error?.code === "42703") {
     businessesQuery = (await supabase
       .from("businesses")
-      .select("id, name, zone, cover_image_url, amenities")
+      .select("id, name, zone, cover_image_url, amenities, owner_id")
       .eq("is_active", true)
       .order("created_at", { ascending: true })) as typeof businessesQuery;
   }
@@ -112,6 +112,8 @@ export default async function HomePage() {
           ? formatPanamaTime(todayMap.get(business.id)!.firstSlotIso)
           : null,
         recentBookings: bookingCounts.get(business.id) ?? 0,
+        // Sin servicios y sin dueño es una ficha informativa: todavía no recibe reservas aquí.
+        listedOnly: !stats && !business.owner_id,
       };
     },
   );
