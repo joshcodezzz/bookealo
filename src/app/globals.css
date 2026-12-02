@@ -566,6 +566,32 @@ html[data-scrolled] header.bk-glass-nav {
     linear-gradient(160deg, #0a84ff 0%, #0058b8 55%, #002a5c 100%);
 }
 
+/* Carrusel panorámico: la tarjeta activa centrada y las vecinas asomando por los lados. */
+.bk-carousel {
+  container-type: inline-size;
+}
+
+.bk-carousel-track {
+  --w: min(82vw, 1060px);
+  display: flex;
+  gap: 12px;
+  width: max-content;
+  transform: translateX(calc((100vw - var(--w)) / 2 - var(--i, 0) * (var(--w) + 12px)));
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (width: 1cqw) {
+  .bk-carousel-track {
+    --w: min(82cqw, 1060px);
+    transform: translateX(calc((100cqw - var(--w)) / 2 - var(--i, 0) * (var(--w) + 12px)));
+  }
+}
+
+.bk-carousel-card {
+  flex: none;
+  width: var(--w);
+}
+
 /* Brillo que sigue al cursor en las tarjetas (azul de acción) */
 .bk-glow {
   --gx: 50%;
