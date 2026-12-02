@@ -89,9 +89,9 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
           name="password"
           type="password"
           label="Contraseña"
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Mínimo 8 caracteres"
           autoComplete="new-password"
-          minLength={6}
+          minLength={8}
           required
         />
 
@@ -102,7 +102,7 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
           label="Confirmar contraseña"
           placeholder="Repite tu contraseña"
           autoComplete="new-password"
-          minLength={6}
+          minLength={8}
           required
         />
 
