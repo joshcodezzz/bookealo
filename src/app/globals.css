@@ -1034,6 +1034,9 @@ html[data-scrolled] header.bk-glass-nav {
   :where(html[data-theme="light"]) .bg-\[\#1a1a1c\] {
     @apply bg-[#ffffff];
   }
+  :where(html[data-theme="light"]) .hover\:bg-\[\#1a1a1c\] {
+    @apply hover:bg-[#f5f5f7];
+  }
   :where(html[data-theme="light"]) .hover\:bg-\[\#1c2230\] {
     @apply hover:bg-[#e8f2ff];
   }
