@@ -7,3 +7,34 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Reglas de Bookealo
+
+Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Todo el texto visible va en español de Panamá, en tono claro y sin tecnicismos.
+
+## Antes de dar algo por terminado
+
+- `npx tsc --noEmit -p .`, `npx eslint src` y `npm test` sin errores.
+- Si cambias lógica de reservas, horarios, CRM o búsqueda, agrega o ajusta su prueba en `src/lib/__tests__/`.
+- Mira la pantalla en modo noche y en modo día, en escritorio (1280 px) y en teléfono (390 px).
+
+## Seguridad y datos personales
+
+- La clave `service_role` de Supabase solo se usa en el servidor (hoy, únicamente en `/api/reminders/send`). Nunca en el navegador ni en variables `NEXT_PUBLIC_*`.
+- Cada tabla nueva lleva RLS activado y sus políticas en la misma migración. Los cambios de estructura van como migración, no como SQL suelto.
+- Toda acción del servidor comprueba sesión y rol antes de tocar datos, y valida longitudes de lo que recibe.
+- La IA (búsqueda y sugerencias) nunca recibe nombres, correos, teléfonos ni ids de usuario.
+- El origen de cada reserva (`bookings.source`) lo fija la base de datos; no se puede cambiar desde la app.
+- Nada de tarjetas reales: `/pago-demo` es una demostración y `PAYMENT_DEMO_ENABLED` debe estar apagado antes de lanzar.
+
+## Diseño
+
+- Colores en el código: usa los del modo noche ya existentes (`text-[#f5f5f7]`, `text-[#86868b]`, `bg-[#111113]`, `bg-[#1a1a1c]`, `border-white/[0.09]`, azul `#0071e3`/`#2997ff`…). El modo día los cambia con la capa generada al final de `src/app/globals.css`. Si usas un color nuevo, agrégale su equivalente claro a esa capa; si no, en modo día se verá mal.
+- Texto sobre fotos: `text-white`, nunca `text-[#f5f5f7]` (ese cambia a oscuro en modo día).
+- Ley de Hick: como máximo dos acciones por bloque y cinco categorías visibles antes de "Más".
+- Botones y enlaces táctiles de al menos 44 px. Respetar `prefers-reduced-motion`.
+- No usar marcas, imágenes ni textos de terceros (Apple, X, etc.): de las referencias solo se toma la estructura.
+
+## Negocios reales
+
+- Un negocio real que no se ha unido solo puede aparecer como ficha informativa: sin precios ni horarios inventados y sin poder reservar.
