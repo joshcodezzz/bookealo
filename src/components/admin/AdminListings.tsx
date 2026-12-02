@@ -199,7 +199,7 @@ function MediaManager({ business }: { business: AdminBusiness }) {
                   ) : (
                     <span className="px-3 text-center text-[13px] text-[#86868b]">Modelo 3D</span>
                   )}
-                  <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-[#f5f5f7]">
+                  <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-semibold text-white">
                     {isCover ? "Portada" : MEDIA_KIND_LABELS[media.kind]}
                   </span>
                 </div>
