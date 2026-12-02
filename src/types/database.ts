@@ -10,6 +10,9 @@ export type UserRole = "customer" | "business_owner" | "super_admin";
 
 export type BookingStatus = "pending" | "confirmed" | "blocked" | "cancelled";
 
+/** De dónde vino la reserva: Bookealo, el enlace propio del negocio o el dueño a mano. */
+export type BookingSource = "bookealo" | "propio" | "manual";
+
 export type ProfileRow = {
   id: string;
   full_name: string | null;
@@ -146,6 +149,15 @@ export type BookingRow = {
   total_price: number | null;
   notes: string | null;
   created_at: string;
+  source: BookingSource;
+};
+
+/** Nota privada del negocio sobre un cliente (solo la ve el dueño). */
+export type CustomerNoteRow = {
+  business_id: string;
+  customer_key: string;
+  note: string;
+  updated_at: string;
 };
 
 export type MyCustomerRow = {
@@ -396,6 +408,8 @@ export type Database = {
           status: BookingStatus;
           notes?: string | null;
           created_at?: string;
+          // La base de datos pone "manual" sola cuando reserva el dueño
+          source?: BookingSource;
         };
         Update: {
           // Por reglas de BD/RLS, solo se puede actualizar status en reservas existentes
@@ -414,6 +428,28 @@ export type Database = {
             columns: ["customer_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customer_notes: {
+        Row: CustomerNoteRow;
+        Insert: {
+          business_id: string;
+          customer_key: string;
+          note: string;
+          updated_at?: string;
+        };
+        Update: {
+          note?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_notes_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
             referencedColumns: ["id"];
           },
         ];
