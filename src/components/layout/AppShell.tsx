@@ -18,6 +18,7 @@ import {
   LogOutIcon,
   ShieldIcon,
   UserIcon,
+  UsersIcon,
 } from "@/components/ui/Icons";
 import { formatPanamaDate, formatPanamaTime } from "@/lib/dates";
 import type { ProfileRow } from "@/types/database";
@@ -115,6 +116,12 @@ export function AppShell({
           label: "Horarios",
           shortLabel: "Horarios",
           icon: <ClockIcon className="h-[22px] w-[22px]" />,
+        },
+        {
+          href: "/panel/clientes",
+          label: "Clientes",
+          shortLabel: "Clientes",
+          icon: <UsersIcon className="h-[22px] w-[22px]" />,
         },
         {
           href: "/mensajes",
@@ -217,7 +224,10 @@ export function AppShell({
             icon: <UserIcon className="h-[22px] w-[22px]" />,
           },
         ]
-      : desktopNavItems;
+      : role === "business_owner"
+        ? // En el teléfono del dueño, "Explorar" sobra: el logo ya lleva al inicio y así caben las 6 pestañas.
+          desktopNavItems.filter((item) => item.href !== "/")
+        : desktopNavItems;
 
   if (isAuthPage) {
     return (
