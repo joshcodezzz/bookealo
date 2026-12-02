@@ -68,8 +68,8 @@ export async function registerAction(
   if (!email || !email.includes("@")) {
     return { error: "Ingresa un correo electrónico válido." };
   }
-  if (password.length < 6) {
-    return { error: "La contraseña debe tener al menos 6 caracteres." };
+  if (password.length < 8) {
+    return { error: "La contraseña debe tener al menos 8 caracteres." };
   }
   if (password !== confirmPassword) {
     return { error: "Las contraseñas no coinciden." };
