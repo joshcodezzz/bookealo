@@ -4,16 +4,29 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Artwork } from "@/components/ui/Artwork";
 import { SuggestedForYou } from "@/components/businesses/SuggestedForYou";
+import {
+  BusinessShelfCard,
+  Shelf,
+  ShelfHeading,
+  ShelfInfoCard,
+  ShelfLeadCard,
+  ShelfStack,
+} from "@/components/businesses/StoreShelf";
 import { Button } from "@/components/ui/Button";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
-import { SearchIcon } from "@/components/ui/Icons";
+import {
+  BookingsIcon,
+  CalendarIcon,
+  ClockIcon,
+  ExternalLinkIcon,
+  SearchIcon,
+  ShieldIcon,
+} from "@/components/ui/Icons";
 import { EmptyState } from "@/components/ui/States";
 import { formatUSD } from "@/lib/currency";
 import {
   CATEGORIES,
-  CATEGORY_GROUPS,
   CATEGORY_ORDER,
-  FEATURED_CATEGORY_COUNT,
   categoryCountLabel,
   type ArtKind,
   type BusinessCategory,
@@ -46,10 +59,9 @@ type BusinessCatalogProps = {
   businesses: CatalogBusiness[];
   /** Solo para clientes con sesión: muestra «Para ti» con sugerencias según sus reservas. */
   showSuggestions?: boolean;
+  /** Segundo enlace del encabezado, según quién mira: iniciar sesión, mis reservas, mi panel… */
+  accountLink?: { href: string; label: string };
 };
-
-/** La prueba social solo aparece cuando el número es real y significativo */
-const SOCIAL_PROOF_MIN = 10;
 
 /** Contenedor centrado al ancho de lectura de apple.com */
 function Container({
@@ -66,60 +78,80 @@ function Container({
   );
 }
 
-function BusinessCard({ business }: { business: CatalogBusiness }) {
-  return (
-    <Link
-      href={`/negocios/${business.id}`}
-      data-reveal
-      className="group flex flex-col rounded-[18px] bg-[#1d1d1f] p-3 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] hover:scale-[1.015] active:scale-[0.985] min-[900px]:p-4"
-    >
-      <Artwork
-        src={business.cover_image_url}
-        alt={business.name}
-        seed={business.id}
-        category={business.artKind}
-        size="card"
-        className="!rounded-[12px]"
-      />
-      <p className="mt-3 text-[12px] font-semibold text-[#86868b] min-[900px]:mt-4">
-        {CATEGORIES[business.category].label}
-      </p>
-      <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-[1.25] tracking-[-0.016em] text-[#f5f5f7] min-[900px]:text-[17px]">
-        {business.name}
-      </h3>
-      <p className="mt-1 truncate text-[13px] text-[#86868b] min-[900px]:text-[14px]">
-        {business.zone || "Panamá"}
-      </p>
-      {business.minPrice !== null && (
-        <p className="mt-0.5 text-[13px] text-[#f5f5f7] tabular-nums min-[900px]:text-[14px]">
-          Desde {formatUSD(business.minPrice)}
-        </p>
-      )}
-      {business.todayFirstSlot && (
-        <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-[#34c470] tabular-nums min-[900px]:text-[14px]">
-          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#34c470]" />
-          Hoy desde {business.todayFirstSlot}
-        </p>
-      )}
-      {business.recentBookings >= SOCIAL_PROOF_MIN && (
-        <p className="mt-1 text-[12px] text-[#86868b] tabular-nums min-[900px]:text-[13px]">
-          {business.recentBookings} reservas en los últimos 30 días
-        </p>
-      )}
-      <span className="bk-link mt-auto inline-block pt-2 text-[14px] min-[900px]:text-[15px]">
-        Ver horarios
-      </span>
-    </Link>
-  );
-}
+const TAGLINE = "Reserva lo que necesitas en Panamá.";
 
-export function BusinessCatalog({ businesses, showSuggestions = false }: BusinessCatalogProps) {
+const HEADER_LINK = "inline-flex items-center gap-1 text-[17px] text-[#2997ff] hover:underline";
+
+/** Razones para reservar aquí: cada una describe algo que el sitio ya hace. */
+const REASONS: { icon: React.ReactNode; lead: string; rest: string }[][] = [
+  [
+    {
+      icon: <ClockIcon className="h-9 w-9 text-[#2997ff]" strokeWidth={1.4} />,
+      lead: "Sin crear cuenta.",
+      rest: "Reservas en menos de 45 segundos.",
+    },
+    {
+      icon: <CalendarIcon className="h-9 w-9 text-[#34c470]" strokeWidth={1.4} />,
+      lead: "Horarios reales.",
+      rest: "Ves los turnos libres antes de reservar.",
+    },
+  ],
+  [
+    {
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-9 w-9 text-[#ff9f0a]"
+        >
+          <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" />
+          <path d="M2.5 10h19M6.5 14.5h4" />
+        </svg>
+      ),
+      lead: "Pagas en el local.",
+      rest: "Sin cobros por adelantado.",
+    },
+    {
+      icon: <ShieldIcon className="h-9 w-9 text-[#2997ff]" strokeWidth={1.4} />,
+      lead: "Negocios revisados.",
+      rest: "Cada publicación se revisa a mano.",
+    },
+  ],
+  [
+    {
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-9 w-9 text-[#34c470]">
+          <path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" />
+          <path d="M18.5 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" />
+        </svg>
+      ),
+      lead: "Busca como hablas.",
+      rest: "Prueba «barbería hoy en Costa del Este».",
+    },
+    {
+      icon: <BookingsIcon className="h-9 w-9 text-[#ff9f0a]" strokeWidth={1.4} />,
+      lead: "Cambios sin llamadas.",
+      rest: "Con tu cuenta, cancelas desde Mis reservas.",
+    },
+  ],
+];
+
+export function BusinessCatalog({
+  businesses,
+  showSuggestions = false,
+  accountLink = { href: "/login", label: "Iniciar sesión" },
+}: BusinessCatalogProps) {
   const [query, setQuery] = useState("");
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] =
     useState<BusinessCategory | null>(null);
   const [onlyToday, setOnlyToday] = useState(false);
-  const resultsRef = useRef<HTMLElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const categoryNavRef = useRef<HTMLElement>(null);
 
   const anyAvailableToday = businesses.some((b) => b.todayFirstSlot);
 
@@ -133,6 +165,13 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
     });
     return counts;
   }, [businesses]);
+
+  // Primero las categorías que ya tienen negocios, de más a menos; las demás llevan «Pronto».
+  // La fila de categorías y los estantes siguen este mismo orden.
+  const orderedCategories = useMemo(
+    () => [...CATEGORY_ORDER].sort((a, b) => countByCategory[b] - countByCategory[a]),
+    [countByCategory],
+  );
 
   const zones = useMemo(() => {
     const unique = new Set<string>();
@@ -252,11 +291,13 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
   // Sin filtros se agrupa por categoría, para que los precios se comparen entre iguales.
   const groups = useMemo(() => {
     if (hasActiveFilter) return null;
-    return CATEGORY_ORDER.map((category) => ({
-      category,
-      items: filteredBusinesses.filter((b) => b.category === category),
-    })).filter((g) => g.items.length > 0);
-  }, [hasActiveFilter, filteredBusinesses]);
+    return orderedCategories
+      .map((category) => ({
+        category,
+        items: filteredBusinesses.filter((b) => b.category === category),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [hasActiveFilter, filteredBusinesses, orderedCategories]);
 
   const clearFilters = () => {
     setQuery("");
@@ -269,368 +310,378 @@ export function BusinessCatalog({ businesses, showSuggestions = false }: Busines
     const next = selectedCategory === category ? null : category;
     setSelectedCategory(next);
     if (next) {
-      requestAnimationFrame(() =>
-        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      );
+      // Los resultados quedan justo debajo de la fila de categorías. Solo se mueve la página
+      // si no se ven (por ejemplo, al elegir desde un estante de más abajo), y entonces se
+      // deja la fila arriba para poder cambiar de categoría sin volver a subir.
+      requestAnimationFrame(() => {
+        const top = resultsRef.current?.getBoundingClientRect().top;
+        if (top === undefined) return;
+        if (top < 0 || top > window.innerHeight * 0.6) {
+          categoryNavRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
     }
   };
 
-  // El brillo de la tarjeta sigue al cursor: se guarda su posición dentro de la tarjeta.
-  const trackGlow = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (event.pointerType !== "mouse") return;
-    const el = event.currentTarget;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty("--gx", `${event.clientX - rect.left}px`);
-    el.style.setProperty("--gy", `${event.clientY - rect.top}px`);
-  };
-
   const selectedInfo = selectedCategory ? CATEGORIES[selectedCategory] : null;
-  // Portada con menos decisiones: se destacan las 4 categorías con más negocios y el resto
-  // queda a un toque, agrupado. Las que aún no tienen negocios llevan la etiqueta «Pronto».
-  const featuredCategories = useMemo(
-    () =>
-      [...CATEGORY_ORDER]
-        .sort((a, b) => countByCategory[b] - countByCategory[a])
-        .slice(0, FEATURED_CATEGORY_COUNT),
-    [countByCategory],
+  // Lo que más decide una reserva es si hay turno hoy: va en el primer estante.
+  const availableNow = useMemo(
+    () => businesses.filter((b) => b.todayFirstSlot !== null).slice(0, 8),
+    [businesses],
   );
-  const [showAllCategories, setShowAllCategories] = useState(false);
-  // Si el filtro activo es de una categoría no destacada, se muestran todas para que se vea marcada.
-  const allCategoriesOpen =
-    showAllCategories || (selectedCategory !== null && !featuredCategories.includes(selectedCategory));
-
-  const renderCategory = (category: BusinessCategory) => {
-    const info = CATEGORIES[category];
-    const count = countByCategory[category];
-    const active = selectedCategory === category;
-    const badge = count === 0 ? "Pronto" : info.isNew ? "Nuevo" : null;
-    return (
-      <button
-        key={category}
-        type="button"
-        aria-pressed={active}
-        data-reveal
-        onClick={() => pickCategory(category)}
-        onPointerMove={trackGlow}
-        className={`bk-glow group relative flex min-h-[116px] cursor-pointer flex-col justify-between rounded-[18px] border p-4 text-left transition-[transform,border-color,background-color] duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] min-[900px]:min-h-[150px] min-[900px]:p-6 ${
-          active
-            ? "border-[#0071e3] bg-[#16263d]"
-            : "border-white/[0.08] bg-[#111113] hover:border-white/20 hover:bg-[#161618]"
-        }`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <CategoryIcon
-            category={category}
-            className={`h-7 w-7 ${active ? "text-[#2997ff]" : "text-[#f5f5f7]/85"}`}
-          />
-          {badge && (
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                badge === "Nuevo"
-                  ? "border-[#2997ff]/40 text-[#2997ff]"
-                  : "border-white/15 text-[#86868b]"
-              }`}
-            >
-              {badge}
-            </span>
-          )}
-        </div>
-        <div className="mt-4 min-[900px]:mt-6">
-          <p className="text-[15px] font-semibold leading-[1.25] tracking-[-0.016em] text-[#f5f5f7] min-[900px]:text-[17px]">
-            {info.label}
-          </p>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-[1.35] text-[#86868b] tabular-nums min-[900px]:line-clamp-none min-[900px]:text-[14px]">
-            {count > 0 ? categoryCountLabel(category, count) : info.blurb}
-          </p>
-        </div>
-      </button>
-    );
-  };
 
   const selectedIsEmpty = selectedCategory ? countByCategory[selectedCategory] === 0 : false;
 
   return (
-    <div>
-      {/* Hero: la búsqueda vive en la primera pantalla */}
-      <section className="bk-rise bg-black pb-10 pt-12 text-center min-[900px]:pb-14 min-[900px]:pt-20">
-        <Container className="flex flex-col items-center">
-          <h1 className="max-w-[820px] text-[36px] font-semibold leading-[1.1] tracking-[-0.009em] text-[#f5f5f7] min-[900px]:text-[64px] min-[900px]:leading-[1.0625]">
-            {"Reserva lo que necesitas en Panamá".split(" ").map((word, index) => (
-              <span key={index}>
-                <span className="bk-word" style={{ "--w": index } as CSSProperties}>
-                  {word}
-                </span>{" "}
-              </span>
-            ))}
+    <div className="pb-16 min-[900px]:pb-24">
+      {/* Encabezado tipo tienda: nombre grande a la izquierda; a la derecha, la frase y dos enlaces */}
+      <section className="bk-rise pb-5 pt-7 min-[900px]:pb-9 min-[900px]:pt-16">
+        <Container className="flex flex-col gap-1.5 min-[900px]:flex-row min-[900px]:items-center min-[900px]:justify-between min-[900px]:gap-12">
+          <h1 className="text-[40px] font-semibold leading-[1.05] tracking-[-0.022em] text-[#f5f5f7] min-[900px]:text-[80px]">
+            Bookealo<span className="sr-only">: reserva lo que necesitas en Panamá</span>
           </h1>
-          <p className="mt-3 max-w-[620px] text-[17px] leading-[1.47] text-[#86868b] min-[900px]:text-[24px] min-[900px]:leading-[1.33]">
-            Elige el horario que te queda y reserva sin llamar.
-          </p>
-
-          <div className="mt-8 w-full max-w-[680px] space-y-3 min-[900px]:mt-10">
-            <div className="flex flex-col gap-3 min-[600px]:flex-row">
-              <div className="relative flex-1">
-                <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868b]" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Prueba: barbería hoy en Costa del Este"
-                  aria-label="Buscar negocios"
-                  autoComplete="off"
-                  enterKeyHint="search"
-                  className="h-[52px] w-full rounded-[12px] border border-white/[0.12] bg-[#1d1d1f] pl-11 pr-4 text-[17px] text-[#f5f5f7] placeholder-[#86868b] outline-none transition duration-300 focus:border-[#0071e3] focus:shadow-[0_0_0_4px_rgba(0,113,227,0.25)]"
-                />
-              </div>
-
-              {zones.length > 1 && (
-                <div className="relative min-[600px]:w-[220px]">
-                  <label htmlFor="bk-zona" className="sr-only">
-                    Zona
-                  </label>
-                  <select
-                    id="bk-zona"
-                    value={selectedZone ?? ""}
-                    onChange={(event) => setSelectedZone(event.target.value || null)}
-                    className="h-[52px] w-full cursor-pointer appearance-none rounded-[12px] border border-white/[0.12] bg-[#1d1d1f] pl-4 pr-10 text-[17px] text-[#f5f5f7] outline-none transition duration-300 focus:border-[#0071e3] focus:shadow-[0_0_0_4px_rgba(0,113,227,0.25)]"
-                  >
-                    <option value="">Todas las zonas</option>
-                    {zones.map((zone) => (
-                      <option key={zone} value={zone}>
-                        {zone}
-                      </option>
-                    ))}
-                  </select>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 12 12"
-                    className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 text-[#86868b]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M2.5 4.5 6 8l3.5-3.5" />
-                  </svg>
-                </div>
-              )}
-            </div>
-
-            {(understoodChips.length > 0 || (smartLoading && needsInterpretation)) && (
-              <div
-                aria-live="polite"
-                className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[13px] text-[#86868b]"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 16 16"
-                    className={`h-3.5 w-3.5 text-[#2997ff] ${smartLoading ? "animate-pulse" : ""}`}
-                    fill="currentColor"
-                  >
-                    <path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z" />
-                  </svg>
-                  {understoodChips.length > 0
-                    ? understood?.source === "ai"
-                      ? "Búsqueda con IA:"
-                      : "Entendí:"
-                    : "Interpretando…"}
+          <div className="min-[900px]:max-w-[360px] min-[900px]:text-right">
+            <p
+              aria-hidden="true"
+              className="text-[19px] font-semibold leading-[1.21] tracking-[-0.01em] text-[#86868b] [text-wrap:balance] min-[900px]:text-[28px] min-[900px]:leading-[1.14] min-[900px]:text-[#f5f5f7]"
+            >
+              {TAGLINE.split(" ").map((word, index) => (
+                <span key={index}>
+                  <span className="bk-word" style={{ "--w": index } as CSSProperties}>
+                    {word}
+                  </span>{" "}
                 </span>
-                {understoodChips.map((chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-full border border-[#2997ff]/40 px-2.5 py-0.5 text-[12px] font-medium text-[#2997ff]"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {anyAvailableToday && (
-              <div className="flex justify-center pt-1">
-                <button
-                  type="button"
-                  aria-pressed={onlyToday}
-                  onClick={() => setOnlyToday((v) => !v)}
-                  className={`bk-tx inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-5 text-[15px] font-medium ${
-                    onlyToday
-                      ? "border-[#34c470] bg-[#34c470] text-[#0a2e18]"
-                      : "border-[#34c470]/40 bg-transparent text-[#34c470] hover:border-[#34c470]"
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${onlyToday ? "bg-[#0a2e18]" : "bg-[#34c470]"}`}
-                  />
-                  Disponible hoy
-                </button>
-              </div>
-            )}
+              ))}
+            </p>
+            {/* En el teléfono estos enlaces ya están en la barra inferior y al pie. */}
+            <ul className="mt-3 hidden space-y-1.5 min-[900px]:block">
+              <li>
+                <Link href="/publicar" className={HEADER_LINK}>
+                  Publica tu negocio
+                  <ExternalLinkIcon className="h-[0.8em] w-[0.8em]" />
+                </Link>
+              </li>
+              <li>
+                <Link href={accountLink.href} className={HEADER_LINK}>
+                  {accountLink.label}
+                  <ExternalLinkIcon className="h-[0.8em] w-[0.8em]" />
+                </Link>
+              </li>
+            </ul>
           </div>
         </Container>
       </section>
 
-      {showSuggestions && <SuggestedForYou businesses={businesses} />}
-
-      {/* Cuadrícula de categorías */}
-      <section
-        aria-labelledby="bk-categorias"
-        className="bk-rise pb-14 min-[900px]:pb-20"
-        style={{ animationDelay: "140ms" }}
-      >
+      {/* Búsqueda */}
+      <section aria-label="Buscar negocios" className="bk-rise pb-9 min-[900px]:pb-11" style={{ animationDelay: "80ms" }}>
         <Container>
-          <div data-reveal className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 min-[900px]:mb-6">
-            <h2
-              id="bk-categorias"
-              className="text-[28px] font-semibold leading-[1.14] tracking-[-0.01em] text-[#f5f5f7] min-[900px]:text-[40px] min-[900px]:leading-[1.1]"
-            >
-              {allCategoriesOpen ? "Todas las categorías" : "Categorías"}
-            </h2>
-            <button
-              type="button"
-              aria-expanded={allCategoriesOpen}
-              onClick={() => {
-                // Al cerrar se quita el filtro de una categoría que quedaría oculta.
-                if (allCategoriesOpen && selectedCategory && !featuredCategories.includes(selectedCategory)) {
-                  setSelectedCategory(null);
-                }
-                setShowAllCategories(!allCategoriesOpen);
-              }}
-              className="bk-link inline-flex min-h-11 cursor-pointer items-center text-[15px] min-[900px]:text-[17px]"
-            >
-              {allCategoriesOpen ? "Ver menos" : `Ver las ${CATEGORY_ORDER.length} categorías`}
-            </button>
-          </div>
-          {allCategoriesOpen ? (
-            <div className="space-y-8">
-              {CATEGORY_GROUPS.map((group) => (
-                <div key={group.title}>
-                  <h3 data-reveal className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-[#86868b]">
-                    {group.title}
-                  </h3>
-                  <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-3 min-[900px]:gap-4">
-                    {group.categories.map(renderCategory)}
-                  </div>
-                </div>
-              ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-0 flex-1 basis-full min-[720px]:basis-0">
+              <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#86868b]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Prueba: barbería hoy en Costa del Este"
+                aria-label="Buscar negocios"
+                autoComplete="off"
+                enterKeyHint="search"
+                className="h-[52px] w-full rounded-[14px] border border-white/[0.12] bg-[#1d1d1f] pl-11 pr-4 text-[17px] text-[#f5f5f7] placeholder-[#86868b] outline-none transition duration-300 focus:border-[#0071e3] focus:shadow-[0_0_0_4px_rgba(0,113,227,0.25)]"
+              />
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4 min-[900px]:gap-4">
-              {featuredCategories.map(renderCategory)}
+
+            {zones.length > 1 && (
+              <div className="relative min-w-0 flex-1 min-[720px]:w-[210px] min-[720px]:flex-none">
+                <label htmlFor="bk-zona" className="sr-only">
+                  Zona
+                </label>
+                <select
+                  id="bk-zona"
+                  value={selectedZone ?? ""}
+                  onChange={(event) => setSelectedZone(event.target.value || null)}
+                  className="h-[52px] w-full cursor-pointer appearance-none rounded-[14px] border border-white/[0.12] bg-[#1d1d1f] pl-4 pr-10 text-[17px] text-[#f5f5f7] outline-none transition duration-300 focus:border-[#0071e3] focus:shadow-[0_0_0_4px_rgba(0,113,227,0.25)]"
+                >
+                  <option value="">Todas las zonas</option>
+                  {zones.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 12 12"
+                  className="pointer-events-none absolute right-4 top-1/2 h-3 w-3 -translate-y-1/2 text-[#86868b]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M2.5 4.5 6 8l3.5-3.5" />
+                </svg>
+              </div>
+            )}
+
+            {anyAvailableToday && (
+              <button
+                type="button"
+                aria-pressed={onlyToday}
+                onClick={() => setOnlyToday((v) => !v)}
+                className={`bk-tx inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border px-5 text-[15px] font-medium min-[900px]:text-[17px] ${
+                  onlyToday
+                    ? "border-[#34c470] bg-[#34c470] text-[#0a2e18]"
+                    : "border-[#34c470]/40 bg-transparent text-[#34c470] hover:border-[#34c470]"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${onlyToday ? "bg-[#0a2e18]" : "bg-[#34c470]"}`}
+                />
+                Disponible hoy
+              </button>
+            )}
+          </div>
+
+          {(understoodChips.length > 0 || (smartLoading && needsInterpretation)) && (
+            <div aria-live="polite" className="flex flex-wrap items-center gap-2 pt-3 text-[13px] text-[#86868b]">
+              <span className="inline-flex items-center gap-1.5">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 16 16"
+                  className={`h-3.5 w-3.5 text-[#2997ff] ${smartLoading ? "animate-pulse" : ""}`}
+                  fill="currentColor"
+                >
+                  <path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z" />
+                </svg>
+                {understoodChips.length > 0
+                  ? understood?.source === "ai"
+                    ? "Búsqueda con IA:"
+                    : "Entendí:"
+                  : "Interpretando…"}
+              </span>
+              {understoodChips.map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-full border border-[#2997ff]/40 px-2.5 py-0.5 text-[12px] font-medium text-[#2997ff]"
+                >
+                  {chip}
+                </span>
+              ))}
             </div>
           )}
         </Container>
       </section>
 
-      {/* Resultados */}
-      <section
-        ref={resultsRef}
-        id="negocios"
-        aria-label="Negocios disponibles"
-        className="scroll-mt-14 bg-black pb-16 min-[900px]:pb-24"
+      {/* Fila de categorías: un icono y su nombre, deslizable en pantallas pequeñas */}
+      <nav
+        ref={categoryNavRef}
+        aria-label="Categorías"
+        className="bk-shelf-wrap bk-rise scroll-mt-16 pb-12 min-[900px]:pb-16"
+        style={{ animationDelay: "160ms" }}
       >
-        <Container>
-          <div data-reveal className="mb-6 flex items-baseline justify-between gap-4 border-t border-white/[0.12] pt-6 min-[900px]:mb-8">
-            <h2 className="text-[21px] font-semibold tracking-[-0.01em] text-[#f5f5f7] min-[900px]:text-[24px]">
-              {selectedInfo ? selectedInfo.label : hasActiveFilter ? "Resultados" : "Todos los negocios"}
-            </h2>
-            <div className="flex items-baseline gap-4">
-              <p aria-live="polite" className="text-[15px] text-[#86868b] tabular-nums">
-                {filteredBusinesses.length}{" "}
-                {filteredBusinesses.length === 1 ? "resultado" : "resultados"}
-              </p>
-              {hasActiveFilter && (
+        <div className="bk-shelf">
+          <div className="bk-shelf-track bk-shelf-track--fill">
+            {orderedCategories.map((category) => {
+              const info = CATEGORIES[category];
+              const count = countByCategory[category];
+              const active = selectedCategory === category;
+              return (
                 <button
+                  key={category}
                   type="button"
-                  onClick={clearFilters}
-                  className="cursor-pointer text-[15px] text-[#2997ff] hover:underline"
+                  aria-pressed={active}
+                  onClick={() => pickCategory(category)}
+                  className={`group flex cursor-pointer flex-col items-center text-center outline-none transition-opacity duration-300 ${
+                    count === 0 && !active ? "opacity-55 hover:opacity-100 focus-visible:opacity-100" : ""
+                  }`}
                 >
-                  Limpiar
+                  <span
+                    className={`grid h-[72px] w-[72px] place-items-center rounded-[22px] transition-[background-color,color,transform] duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] group-active:scale-[0.94] group-focus-visible:ring-2 group-focus-visible:ring-[#2997ff] ${
+                      active
+                        ? "bg-[#0071e3] text-white"
+                        : "bg-[#1d1d1f] text-[#f5f5f7]/90 group-hover:bg-[#2c2c2e]"
+                    }`}
+                  >
+                    <CategoryIcon category={category} className="h-8 w-8" />
+                  </span>
+                  <span className="mt-3 block text-[14px] font-semibold leading-[1.22] tracking-[-0.016em] text-[#f5f5f7]">
+                    {info.label}
+                  </span>
+                  <span className="mt-1 block text-[12px] leading-[1.33] text-[#86868b] tabular-nums">
+                    {count > 0 ? categoryCountLabel(category, count) : "Pronto"}
+                  </span>
                 </button>
-              )}
-            </div>
+              );
+            })}
           </div>
+        </div>
+      </nav>
 
-          {businesses.length === 0 ? (
+      {/* «Para ti»: se mantiene montado para no volver a pedir las sugerencias al quitar un filtro */}
+      {showSuggestions && (
+        <div hidden={hasActiveFilter}>
+          <SuggestedForYou businesses={businesses} />
+        </div>
+      )}
+
+      <div ref={resultsRef} id="negocios" className="scroll-mt-16">
+        {businesses.length === 0 ? (
+          <Container>
             <EmptyState
               icon={<SearchIcon className="h-5 w-5" />}
               title="Todavía no hay negocios disponibles"
               description="Pronto verás negocios y freelancers disponibles para reservar en Panamá."
             />
-          ) : filteredBusinesses.length === 0 ? (
-            selectedInfo && selectedIsEmpty ? (
-              <EmptyState
-                icon={<CategoryIcon category={selectedCategory!} className="h-5 w-5" />}
-                title={`${selectedInfo.label} llega pronto`}
-                description={`${selectedInfo.blurb}. Todavía no hay nadie publicado en esta categoría.`}
-                action={
-                  <Button variant="secondary" size="sm" onClick={clearFilters}>
-                    Ver todos los negocios
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                icon={<SearchIcon className="h-5 w-5" />}
-                title={
-                  query.trim()
-                    ? `Sin resultados para “${query.trim()}”`
-                    : onlyToday
-                      ? "No quedan horarios libres hoy con estos filtros"
-                      : "No hay resultados con estos filtros"
-                }
-                description={
-                  onlyToday
-                    ? "Quita «Disponible hoy» para ver horarios de los próximos días."
-                    : "Prueba con otro término, otra categoría u otra zona."
-                }
-                action={
-                  <Button variant="secondary" size="sm" onClick={clearFilters}>
-                    Limpiar filtros
-                  </Button>
-                }
-              />
-            )
-          ) : groups ? (
-            <div className="space-y-12 min-[900px]:space-y-16">
-              {groups.map((group) => (
+          </Container>
+        ) : groups ? (
+          /* Sin filtros: un estante por categoría y, al final, las razones para reservar aquí */
+          <div className="space-y-14 min-[900px]:space-y-20">
+            {!showSuggestions && availableNow.length >= 2 && (
+              <section aria-labelledby="bk-hoy">
+                <ShelfHeading id="bk-hoy" lead="Disponible hoy." rest="Reserva un turno para hoy mismo." />
+                <Shelf label="Disponible hoy">
+                  {availableNow.map((business) => (
+                    <BusinessShelfCard
+                      key={business.id}
+                      business={business}
+                      context={CATEGORIES[business.category].label}
+                    />
+                  ))}
+                </Shelf>
+              </section>
+            )}
+
+            {groups.map((group) => {
+              const info = CATEGORIES[group.category];
+              const availableToday = group.items.filter((b) => b.todayFirstSlot).length;
+              const prices = group.items.flatMap((b) => (b.minPrice === null ? [] : [b.minPrice]));
+              return (
                 <section key={group.category} aria-labelledby={`cat-${group.category}`}>
-                  <div data-reveal className="mb-4 flex items-baseline justify-between gap-4 min-[900px]:mb-5">
-                    <h3
-                      id={`cat-${group.category}`}
-                      className="text-[19px] font-semibold tracking-[-0.01em] text-[#f5f5f7] min-[900px]:text-[21px]"
-                    >
-                      {CATEGORIES[group.category].label}
-                    </h3>
-                    {group.items.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => pickCategory(group.category)}
-                        className="bk-link cursor-pointer text-[14px] min-[900px]:text-[15px]"
-                      >
-                        Ver {group.items.length}
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 min-[900px]:grid-cols-4 min-[900px]:gap-5">
+                  <ShelfHeading id={`cat-${group.category}`} lead={`${info.label}.`} rest={`${info.blurb}.`} />
+                  <Shelf label={info.label}>
+                    <ShelfLeadCard
+                      eyebrow={categoryCountLabel(group.category, group.items.length)}
+                      title={
+                        availableToday > 0
+                          ? `${availableToday} con turnos libres hoy.`
+                          : "Mira horarios y precios."
+                      }
+                      description={prices.length > 0 ? `Desde ${formatUSD(Math.min(...prices))}` : undefined}
+                      actionLabel={`Ver todo en ${info.label}`}
+                      onClick={() => pickCategory(group.category)}
+                      art={
+                        <Artwork
+                          src={null}
+                          alt=""
+                          seed={group.category}
+                          category={group.category}
+                          size="hero"
+                          className="!rounded-none"
+                        />
+                      }
+                    />
                     {group.items.map((business) => (
-                      <BusinessCard key={business.id} business={business} />
+                      <BusinessShelfCard key={business.id} business={business} />
                     ))}
-                  </div>
+                  </Shelf>
                 </section>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 min-[900px]:grid-cols-4 min-[900px]:gap-5">
-              {filteredBusinesses.map((business) => (
-                <BusinessCard key={business.id} business={business} />
-              ))}
-            </div>
-          )}
-        </Container>
-      </section>
+              );
+            })}
+
+            <section aria-labelledby="bk-razones">
+              <ShelfHeading id="bk-razones" lead="Por qué Bookealo." rest="Reservar debería ser así de simple." />
+              <Shelf label="Por qué Bookealo">
+                {REASONS.map((pair, index) => (
+                  <ShelfStack key={index}>
+                    {pair.map((reason) => (
+                      <ShelfInfoCard key={reason.lead} icon={reason.icon} lead={reason.lead} rest={reason.rest} />
+                    ))}
+                  </ShelfStack>
+                ))}
+                <ShelfLeadCard
+                  href="/publicar"
+                  eyebrow="Para negocios"
+                  title="Recibe reservas sin contestar el teléfono."
+                  description="Publicar es gratis. Revisamos cada solicitud a mano."
+                  actionLabel="Publica tu negocio"
+                  art={<span className="bk-promo-art block h-full w-full" />}
+                />
+              </Shelf>
+            </section>
+          </div>
+        ) : (
+          /* Con filtros: resultados en cuadrícula */
+          <section aria-label="Resultados">
+            <ShelfHeading
+              lead={selectedInfo ? `${selectedInfo.label}.` : "Resultados."}
+              rest={
+                <span aria-live="polite" className="tabular-nums">
+                  {filteredBusinesses.length} {filteredBusinesses.length === 1 ? "resultado" : "resultados"}
+                </span>
+              }
+              action={
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="bk-link inline-flex min-h-11 cursor-pointer items-center text-[15px] min-[900px]:text-[17px]"
+                >
+                  Limpiar
+                </button>
+              }
+            />
+            <Container>
+              {filteredBusinesses.length === 0 ? (
+                selectedInfo && selectedIsEmpty ? (
+                  <EmptyState
+                    icon={<CategoryIcon category={selectedCategory!} className="h-5 w-5" />}
+                    title={`${selectedInfo.label} llega pronto`}
+                    description={`${selectedInfo.blurb}. Todavía no hay nadie publicado en esta categoría.`}
+                    action={
+                      <Button variant="secondary" size="sm" onClick={clearFilters}>
+                        Ver todos los negocios
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<SearchIcon className="h-5 w-5" />}
+                    title={
+                      query.trim()
+                        ? `Sin resultados para “${query.trim()}”`
+                        : onlyToday
+                          ? "No quedan horarios libres hoy con estos filtros"
+                          : "No hay resultados con estos filtros"
+                    }
+                    description={
+                      onlyToday
+                        ? "Quita «Disponible hoy» para ver horarios de los próximos días."
+                        : "Prueba con otro término, otra categoría u otra zona."
+                    }
+                    action={
+                      <Button variant="secondary" size="sm" onClick={clearFilters}>
+                        Limpiar filtros
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                <div className="grid grid-cols-2 gap-3 min-[560px]:gap-5 min-[900px]:grid-cols-3">
+                  {filteredBusinesses.map((business) => (
+                    <BusinessShelfCard
+                      key={business.id}
+                      business={business}
+                      context={selectedCategory ? undefined : CATEGORIES[business.category].label}
+                      fluid
+                      reveal
+                    />
+                  ))}
+                </div>
+              )}
+            </Container>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
