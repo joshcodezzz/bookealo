@@ -20,7 +20,8 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 
 ## Seguridad y datos personales
 
-- La clave `service_role` de Supabase solo se usa en el servidor (hoy, únicamente en `/api/reminders/send`). Nunca en el navegador ni en variables `NEXT_PUBLIC_*`.
+- La clave `service_role` de Supabase solo se usa en el servidor: `/api/reminders/send` y los avisos/retornos de pago en `/api/pagos/*`, siempre después de verificar con el proveedor (firma de Yappy, consulta a Tilopay). Nunca en el navegador ni en variables `NEXT_PUBLIC_*`.
+- Pagos: el precio lo fija la base de datos (`start_plan_payment`) y solo el servidor confirma un pago (`settle_plan_payment`). Nunca activar un plan con lo que llega en la dirección de retorno sin verificarlo.
 - Cada tabla nueva lleva RLS activado y sus políticas en la misma migración. Los cambios de estructura van como migración, no como SQL suelto.
 - Toda acción del servidor comprueba sesión y rol antes de tocar datos, y valida longitudes de lo que recibe.
 - La IA (búsqueda y sugerencias) nunca recibe nombres, correos, teléfonos ni ids de usuario.
