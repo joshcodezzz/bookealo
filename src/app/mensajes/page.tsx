@@ -67,7 +67,7 @@ export default async function MensajesPage() {
             const title = isOwner ? c.customer_name || "Cliente" : businessName.get(c.business_id) || "Negocio";
             return (
               <li key={c.id}>
-                <Link href={`/mensajes/${c.id}`} className="block rounded-[20px] transition-transform duration-300 hover:scale-[1.005]">
+                <Link href={`/mensajes/${c.id}`} className="block rounded-[20px] transition-transform duration-200 hover:-translate-y-0.5">
                   <Card className="flex items-center gap-4 p-4 sm:p-5">
                     <span
                       aria-hidden="true"
