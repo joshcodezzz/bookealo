@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfileRow, UserRole } from "@/types/database";
 
@@ -24,7 +25,9 @@ export function getRedirectPathByRole(role: UserRole): string {
   }
 }
 
-export function sanitizeNextPath(next: string | null | undefined): string | null {
+export function sanitizeNextPath(
+  next: string | null | undefined,
+): string | null {
   if (!next) return null;
   const trimmed = next.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
@@ -36,7 +39,10 @@ export function sanitizeNextPath(next: string | null | undefined): string | null
   return trimmed;
 }
 
-export function getPostAuthRedirect(role: UserRole, next: string | null | undefined): string {
+export function getPostAuthRedirect(
+  role: UserRole,
+  next: string | null | undefined,
+): string {
   const safeNext = sanitizeNextPath(next);
 
   if (role === "super_admin") {
@@ -44,40 +50,58 @@ export function getPostAuthRedirect(role: UserRole, next: string | null | undefi
   }
 
   if (role === "business_owner") {
-    if (safeNext && (safeNext.startsWith("/panel") || safeNext.startsWith("/negocios") || safeNext.startsWith("/mensajes"))) {
+    if (
+      safeNext &&
+      (safeNext.startsWith("/panel") ||
+        safeNext.startsWith("/negocios") ||
+        safeNext.startsWith("/mensajes"))
+    ) {
       return safeNext;
     }
     return "/panel";
   }
 
   // customer
-  if (safeNext && !safeNext.startsWith("/panel") && !safeNext.startsWith("/admin")) {
+  if (
+    safeNext &&
+    !safeNext.startsWith("/panel") &&
+    !safeNext.startsWith("/admin")
+  ) {
     return safeNext;
   }
   return "/";
 }
 
-export async function getAuthContext(): Promise<AuthContext> {
+/**
+ * Sesión y perfil de quien visita.
+ * - `cache` hace que el layout y la página compartan una sola consulta por visita.
+ * - `getClaims` verifica la firma de la sesión en el propio servidor (con las llaves públicas de
+ *   Supabase), sin preguntarle cada vez al servicio de autenticación. Es tan seguro como `getUser`.
+ */
+export const getAuthContext = cache(async (): Promise<AuthContext> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
 
-  if (!user) {
+  if (!userId) {
     return { user: null, profile: null };
   }
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, full_name, phone, role, created_at")
-    .eq("id", user.id)
+    .eq("id", userId)
     .maybeSingle();
 
   return {
-    user: { id: user.id, email: user.email ?? null },
+    user: {
+      id: userId,
+      email: typeof claims?.email === "string" ? claims.email : null,
+    },
     profile: profile ?? null,
   };
-}
+});
 
 export async function requireRole(
   allowedRoles: UserRole[],
@@ -111,7 +135,10 @@ export function getRoleLabel(role: UserRole): string {
   }
 }
 
-export function getUserInitials(fullName: string | null | undefined, email: string | null | undefined): string {
+export function getUserInitials(
+  fullName: string | null | undefined,
+  email: string | null | undefined,
+): string {
   const source = fullName?.trim() || email?.trim() || "U";
   const parts = source.split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
