@@ -43,7 +43,7 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 ### Diseño y movimiento (unslop, Impeccable, Emil Kowalski, taste-skill)
 
 - Movimiento: entrar o salir con ease-out (`--spring-smooth`), nunca ease-in ni rebote. UI por debajo de 300ms; hojas y diálogos hasta 420ms.
-- Solo el encabezado de cada página entra una vez al cargar (`bk-rise`, 360ms, 8px). Las tarjetas y filas no aparecen al hacer scroll. Sin parallax, sin brillos que siguen al cursor y sin inclinación.
+- Solo el encabezado de cada página entra una vez al cargar (`bk-rise`, 360ms, 8px). Las tarjetas y filas no aparecen al hacer scroll. Sin parallax, sin brillos que siguen al cursor y sin inclinación. Única excepción: el login (`AuthPortal`), que se ve pocas veces. Su entrada ocurre una sola vez, nada se repite en bucle, y la luz y el emblema siguen al cursor con suavidad; el bucle se detiene solo al asentarse.
 - Hover: una tarjeta enlazada sube 2px; los botones cambian de color, sin crecer. Al presionar, `scale(0.97–0.985)`.
 - No se anima lo que se usa decenas de veces al día (barra inferior, atajos).
 - Movimiento reducido: nada se desplaza, pero los cambios de color y de estado se siguen viendo.
