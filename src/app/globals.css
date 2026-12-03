@@ -444,7 +444,7 @@ html[data-theme="light"] svg [stroke="#fff"] {
 /* Inicio de sesión en modo día: escenario claro, mismo haz de luz */
 html[data-theme="light"] .bk-stage-floor {
   background: radial-gradient(
-    ellipse 38% 58% at 50% 44%,
+    ellipse 38% 58% at calc(50% + var(--lx) * 6%) 44%,
     #ffffff 0%,
     #f3f6fb 40%,
     #eceff4 70%,
@@ -642,7 +642,9 @@ html[data-scrolled] header.bk-glass-nav {
   }
 }
 
-/* Inicio de sesión: luz suave sobre el emblema plano */
+/* Inicio de sesión: una entrada coreografiada que ocurre una sola vez.
+   La luz se enciende, el emblema aterriza, dos ondas salen de él y un brillo lo cruza.
+   Después todo queda quieto; solo la luz y el emblema siguen al cursor con suavidad. */
 @keyframes bk-stage-fade {
   from {
     opacity: 0;
@@ -652,12 +654,49 @@ html[data-scrolled] header.bk-glass-nav {
 @keyframes bk-stage-land {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.97);
+    transform: translateY(-28px) scale(0.94);
+    filter: blur(6px);
+  }
+}
+
+@keyframes bk-stage-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(4.2);
+    opacity: 0;
+  }
+}
+
+@keyframes bk-stage-sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+@keyframes bk-stage-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
   }
 }
 
 .bk-stage {
   position: relative;
+  --lx: 0;
+  --ly: 0;
 }
 
 .bk-stage-bg {
@@ -672,13 +711,59 @@ html[data-scrolled] header.bk-glass-nav {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 38% 58% at 50% 44%,
+    ellipse 38% 58% at calc(50% + var(--lx) * 6%) 44%,
     #2a3446 0%,
     #171c26 36%,
     #0a0b0e 64%,
     #000 84%
   );
-  animation: bk-stage-fade 500ms ease-out both;
+  animation: bk-stage-fade 600ms ease-out both;
+}
+
+.bk-stage-beam {
+  position: absolute;
+  left: 50%;
+  top: -200px;
+  width: 640px;
+  height: 560px;
+  margin-left: -320px;
+  transform-origin: 50% 100%;
+  transform: rotate(calc(var(--lx) * 8deg));
+  filter: blur(26px);
+  mix-blend-mode: screen;
+  animation: bk-stage-fade 900ms 100ms var(--spring-smooth) both;
+}
+
+.bk-stage-beam i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(150, 200, 255, 0.24), rgba(150, 200, 255, 0.08) 70%, transparent);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+}
+
+.bk-stage-rings {
+  position: absolute;
+  left: 50%;
+  top: 250px;
+  width: 0;
+  height: 0;
+}
+
+/* Dos ondas al aterrizar el emblema; no se repiten. */
+.bk-stage-rings i {
+  position: absolute;
+  left: -150px;
+  top: -26px;
+  width: 300px;
+  height: 52px;
+  border-radius: 50%;
+  border: 0.7px solid rgba(160, 205, 255, 0.45);
+  opacity: 0;
+  animation: bk-stage-ring 1.6s 450ms cubic-bezier(0.15, 0.6, 0.3, 1) both;
+}
+
+.bk-stage-rings i:nth-child(2) {
+  animation-delay: 700ms;
 }
 
 .bk-stage-vignette {
@@ -691,23 +776,29 @@ html[data-scrolled] header.bk-glass-nav {
   position: relative;
   display: grid;
   place-items: center;
-  width: 96px;
-  height: 96px;
+  width: 104px;
+  height: 104px;
   margin: 0 auto 28px;
-  border-radius: 26px;
-  background: #1d1d1f;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #2b2c30 0%, #131417 42%, #060607 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 24px 40px -24px rgba(0, 0, 0, 0.8);
-  animation: bk-stage-land 420ms var(--spring-smooth) both;
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.75),
+    0 30px 50px -20px rgba(0, 0, 0, 0.95);
+  transform: perspective(900px) rotateY(calc(var(--lx) * 8deg)) rotateX(calc(var(--ly) * -6deg));
+  animation: bk-stage-land 700ms var(--spring-smooth) both;
 }
 
 .bk-key-letter {
-  font-size: 50px;
+  font-size: 54px;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
-  color: #f5f5f7;
+  letter-spacing: -0.04em;
+  background: linear-gradient(180deg, #fff, #b9bcc1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .bk-key-live {
@@ -718,21 +809,70 @@ html[data-scrolled] header.bk-glass-nav {
   height: 7px;
   border-radius: 50%;
   background: #2997ff;
+  box-shadow: 0 0 8px 1px rgba(41, 151, 255, 0.7);
+}
+
+/* Un solo pulso cuando el emblema termina de aterrizar. */
+.bk-key-live::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid rgba(41, 151, 255, 0.75);
+  opacity: 0;
+  animation: bk-stage-ping 900ms 650ms ease-out both;
+}
+
+/* Un brillo cruza el emblema una vez. */
+.bk-key-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    115deg,
+    transparent 36%,
+    rgba(255, 255, 255, 0.2) 48%,
+    rgba(255, 255, 255, 0.05) 56%,
+    transparent 64%
+  );
+  background-size: 260% 100%;
+  background-position: -30% 0;
+  animation: bk-stage-sheen 1.1s 550ms var(--spring-smooth) both;
+}
+
+html[data-theme="light"] .bk-stage-beam {
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+}
+
+html[data-theme="light"] .bk-stage-rings i {
+  border-color: rgba(0, 102, 204, 0.3);
 }
 
 html[data-theme="light"] .bk-key {
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 24px 40px -24px rgba(0, 0, 0, 0.18);
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 30px 50px -22px rgba(0, 0, 0, 0.25);
 }
 
 html[data-theme="light"] .bk-key-letter {
-  color: #1d1d1f;
+  background: linear-gradient(180deg, #1d1d1f, #48484a);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 html[data-theme="light"] .bk-key-live {
   background: #0066cc;
+  box-shadow: 0 0 8px 1px rgba(0, 102, 204, 0.45);
+}
+
+html[data-theme="light"] .bk-key-sheen {
+  mix-blend-mode: normal;
+  opacity: 0.6;
 }
 
 /* Botón de cristal líquido: desenfoca lo que tiene detrás y marca el borde con luz */
