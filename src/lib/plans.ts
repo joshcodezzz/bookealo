@@ -6,8 +6,18 @@ export const PLAN_LABELS: Record<BusinessPlan, string> = {
   pro: "Plan Pro",
 };
 
-export function resolvePlan(value: unknown): BusinessPlan {
-  return value === "pro" ? "pro" : "gratis";
+/** Precio del plan Pro por 30 días, en USD. El cobro real lo fija la base de datos (start_plan_payment). */
+export const PRO_PRICE_USD = 15;
+export const PRO_DAYS = 30;
+
+/**
+ * Plan vigente. Un Pro pagado vence en `expiresAt`; sin fecha (activado por el administrador) no vence.
+ */
+export function resolvePlan(value: unknown, expiresAt?: string | null, now: Date = new Date()): BusinessPlan {
+  if (value !== "pro") return "gratis";
+  if (!expiresAt) return "pro";
+  const end = Date.parse(expiresAt);
+  return Number.isNaN(end) || end > now.getTime() ? "pro" : "gratis";
 }
 
 /** Qué incluye cada plan en el panel de métricas. */
