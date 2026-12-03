@@ -756,7 +756,6 @@ export function BusinessCatalog({
                       business={business}
                       context={selectedCategory ? undefined : CATEGORIES[business.category].label}
                       fluid
-                      reveal
                     />
                   ))}
                 </div>

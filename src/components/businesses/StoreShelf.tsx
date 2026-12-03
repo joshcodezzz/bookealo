@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Artwork } from "@/components/ui/Artwork";
 import { ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from "@/components/ui/Icons";
 import { formatUSD } from "@/lib/currency";
@@ -32,17 +32,9 @@ const SOCIAL_PROOF_MIN = 10;
 
 const CARD_WIDTH = "w-[min(309px,80vw)] min-[900px]:w-[313px]";
 const LEAD_WIDTH = "w-[min(309px,80vw)] min-[900px]:w-[400px]";
+/** Tarjeta enlazada: sube 2px al pasar el cursor y se hunde un poco al tocarla. */
 const CARD_MOTION =
-  "transition-transform duration-300 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] hover:scale-[1.012] active:scale-[0.985]";
-
-/** El brillo de la tarjeta sigue al cursor: se guarda su posición dentro de la tarjeta. */
-export function trackGlow(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType !== "mouse") return;
-  const el = event.currentTarget;
-  const rect = el.getBoundingClientRect();
-  el.style.setProperty("--gx", `${event.clientX - rect.left}px`);
-  el.style.setProperty("--gy", `${event.clientY - rect.top}px`);
-}
+  "transition-[transform,box-shadow] duration-200 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.6)] active:translate-y-0 active:scale-[0.985]";
 
 /** Titular de dos tonos: la primera frase en blanco y la segunda en gris, al mismo tamaño. */
 export function ShelfHeading({
@@ -58,7 +50,6 @@ export function ShelfHeading({
 }) {
   return (
     <div
-      data-reveal
       className="mx-auto mb-4 flex w-full max-w-[1024px] flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-6 min-[900px]:mb-5 min-[900px]:px-[22px]"
     >
       <h2
@@ -134,7 +125,7 @@ export function Shelf({ label, children }: { label: string; children: ReactNode 
   const paddleFace = "grid h-9 w-9 place-items-center rounded-full bg-white/[0.12] text-[#f5f5f7]";
 
   return (
-    <div data-reveal className="bk-shelf-wrap">
+    <div className="bk-shelf-wrap">
       <div ref={scrollerRef} className="bk-shelf" role="group" aria-label={label}>
         <div ref={trackRef} className="bk-shelf-track">
           {children}
@@ -176,7 +167,6 @@ export function BusinessShelfCard({
   eyebrow,
   context,
   fluid = false,
-  reveal = false,
 }: {
   business: ShelfBusiness;
   /** Línea pequeña sobre el nombre. Si no se pasa, se usa la disponibilidad de hoy. */
@@ -185,8 +175,6 @@ export function BusinessShelfCard({
   context?: string;
   /** Ocupa el ancho de su columna (cuadrícula de resultados) en vez del ancho fijo del estante. */
   fluid?: boolean;
-  /** Aparece al entrar en pantalla (solo para cuadrículas; en un estante entra el estante entero). */
-  reveal?: boolean;
 }) {
   const today = business.todayFirstSlot ? `Hoy desde ${business.todayFirstSlot}` : null;
   const topLine = business.listedOnly ? "Aún sin reservas aquí" : (eyebrow ?? today);
@@ -220,9 +208,7 @@ export function BusinessShelfCard({
   return (
     <Link
       href={`/negocios/${business.id}`}
-      onPointerMove={trackGlow}
-      data-reveal={reveal ? "" : undefined}
-      className={`bk-glow group relative flex flex-col bg-[#1d1d1f] ${CARD_MOTION} ${c.root}`}
+      className={`group relative flex flex-col bg-[#1d1d1f] ${CARD_MOTION} ${c.root}`}
     >
       <div aria-hidden="true" className={`aspect-[4/3] w-full overflow-hidden ${c.media}`}>
         <Artwork
@@ -292,7 +278,7 @@ export function ShelfLeadCard({ eyebrow, title, description, art, actionLabel, h
         {art}
       </span>
       <span className="relative z-10 block p-6 min-[900px]:p-7">
-        <span className="block text-[12px] font-semibold uppercase leading-[1.33] tracking-[0.04em] text-white/80 tabular-nums">
+        <span className="block text-[12px] font-medium leading-[1.33] text-white/80 tabular-nums">
           {eyebrow}
         </span>
         <span className="mt-2 block text-[24px] font-semibold leading-[1.17] tracking-[-0.012em] text-white min-[900px]:text-[28px] min-[900px]:leading-[1.14]">

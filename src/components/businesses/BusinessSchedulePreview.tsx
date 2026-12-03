@@ -29,7 +29,7 @@ export function BusinessSchedulePreview({
 
   return (
     <div className="mt-6">
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[rgba(245,245,247,0.44)]">
+      <p className="mb-3 text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
         Horarios habituales
         {onPickDay && <span className="normal-case tracking-normal"> · toca un día para reservar</span>}
       </p>

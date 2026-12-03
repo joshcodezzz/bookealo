@@ -108,11 +108,10 @@ export function BusinessServicesSection({
         <div
           aria-labelledby="bk-proximo-turno"
           role="group"
-          data-reveal
           className="mb-12 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 rounded-[24px] border border-[#2997ff]/45 bg-[#111113] p-6 min-[900px]:mb-16 min-[900px]:p-8"
         >
           <div className="min-w-0">
-            <p id="bk-proximo-turno" className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5be08f]">
+            <p id="bk-proximo-turno" className="text-[12px] font-medium text-[#5be08f]">
               Próximo turno disponible
             </p>
             <p className="mt-2.5 text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-[#f5f5f7] tabular-nums min-[900px]:text-[40px]">
@@ -136,7 +135,7 @@ export function BusinessServicesSection({
         </div>
       )}
 
-      <div data-reveal className="flex items-baseline justify-between gap-4 pb-6">
+      <div className="flex items-baseline justify-between gap-4 pb-6">
         <h2 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-[#f5f5f7] min-[900px]:text-[44px]">
           Servicios disponibles
         </h2>
@@ -156,7 +155,6 @@ export function BusinessServicesSection({
           {services.map((service) => (
             <article
               key={service.id}
-              data-reveal
               className="border-b border-white/10 py-8 min-[900px]:py-10"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
