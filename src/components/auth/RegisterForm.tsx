@@ -22,14 +22,14 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
   return (
     <Card className="bk-rise rounded-[24px] p-7 sm:p-8">
       <div className="mb-7">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[rgba(245,245,247,0.44)]">
+        <p className="mb-2 text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
           Nueva cuenta
         </p>
         <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#f5f5f7]">
           Crear cuenta
         </h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[#86868b]">
-          Regístrate como cliente para reservar canchas y servicios en segundos.
+          Crea tu cuenta de cliente para reservar canchas y servicios.
         </p>
       </div>
 

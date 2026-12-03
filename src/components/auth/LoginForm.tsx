@@ -22,7 +22,7 @@ export function LoginForm({ nextPath }: { nextPath: string | null }) {
   return (
     <Card className="bk-rise rounded-[24px] p-7 sm:p-8">
       <div className="mb-7">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[rgba(245,245,247,0.44)]">
+        <p className="mb-2 text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
           Acceso
         </p>
         <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#f5f5f7]">
