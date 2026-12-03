@@ -33,6 +33,8 @@ export type BusinessRow = {
   category?: string | null;
   /** "gratis" | "pro". Ver src/lib/plans.ts */
   plan?: string;
+  /** Hasta cuándo dura el Pro pagado; null = sin vencimiento */
+  plan_expires_at?: string | null;
   cancellation_policy: string | null;
   /** Texto de presentación del negocio, revisado por el administrador */
   description?: string | null;
@@ -150,6 +152,24 @@ export type BookingRow = {
   notes: string | null;
   created_at: string;
   source: BookingSource;
+};
+
+/** Pago de un negocio a Bookealo (plan Pro). No guarda datos de tarjeta. */
+export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "expired";
+export type PaymentProvider = "yappy" | "tilopay";
+export type PaymentRow = {
+  id: string;
+  business_id: string;
+  created_by: string;
+  purpose: "plan_pro";
+  provider: PaymentProvider;
+  order_id: string;
+  amount: number;
+  currency: string;
+  status: PaymentStatus;
+  provider_ref: string | null;
+  created_at: string;
+  paid_at: string | null;
 };
 
 /** Nota privada del negocio sobre un cliente (solo la ve el dueño). */
@@ -432,6 +452,13 @@ export type Database = {
           },
         ];
       };
+      payments: {
+        Row: PaymentRow;
+        // Se crean y cierran solo con start_plan_payment / settle_plan_payment
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       customer_notes: {
         Row: CustomerNoteRow;
         Insert: {
@@ -462,6 +489,14 @@ export type Database = {
       };
     };
     Functions: {
+      start_plan_payment: {
+        Args: { p_provider: PaymentProvider };
+        Returns: { payment_id: string; order_id: string; amount: number }[];
+      };
+      settle_plan_payment: {
+        Args: { p_order_id: string; p_status: Exclude<PaymentStatus, "pending">; p_provider_ref?: string | null };
+        Returns: string;
+      };
       get_busy_slots: {
         Args: {
           p_service_id: string;
