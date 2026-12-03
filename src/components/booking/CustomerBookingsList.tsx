@@ -75,7 +75,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
       <EmptyState
         icon={<CalendarIcon className="h-5 w-5" />}
         title="Aún no tienes reservas"
-        description="Explora negocios activos y reserva tu primer horario en segundos."
+        description="Explora los negocios y reserva tu primer horario."
         action={
           <Link href="/" className="bk-cta h-11 px-6 text-[14px]">
             Explorar negocios

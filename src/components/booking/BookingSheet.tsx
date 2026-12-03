@@ -641,7 +641,7 @@ export function BookingSheet({
           )}
 
           <div className="border-t border-white/[0.09] pt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[rgba(245,245,247,0.44)]">
+            <p className="text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
               Política de cancelación
             </p>
             <p className="mt-2 text-[13px] leading-relaxed text-[#86868b]">
