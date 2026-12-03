@@ -269,55 +269,41 @@ html {
   text-decoration-color: var(--ink);
 }
 
-/* Animación de entrada editorial: sube, se enfoca y se asienta */
+/* Entrada única al cargar: un fundido corto que sube 8px (solo el encabezado de cada página) */
 @keyframes bk-rise {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.985);
-    filter: blur(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translateY(0);
   }
 }
 
 .bk-rise {
-  animation: bk-rise 800ms var(--spring-smooth) backwards;
-}
-
-/* Aparición al hacer scroll (la activa MotionObserver; sin JS todo queda visible) */
-html.bk-js [data-reveal]:not([data-in]) {
-  opacity: 0;
-}
-
-[data-reveal][data-in="go"] {
-  animation: bk-rise 800ms var(--spring-smooth) backwards;
-  animation-delay: var(--rd, 0ms);
+  animation: bk-rise 360ms var(--spring-smooth) backwards;
 }
 
 /* Titular del inicio: las palabras entran una tras otra */
 @keyframes bk-word {
   from {
     opacity: 0;
-    transform: translateY(0.35em);
-    filter: blur(10px);
+    transform: translateY(0.25em);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 
 .bk-word {
   display: inline-block;
-  animation: bk-word 900ms var(--spring-smooth) backwards;
-  animation-delay: calc(var(--w, 0) * 70ms + 80ms);
+  animation: bk-word 480ms var(--spring-smooth) backwards;
+  animation-delay: calc(var(--w, 0) * 40ms);
 }
 
-/* Hojas y diálogos: entran con resorte, el fondo se funde */
+/* Hojas y diálogos: entran con ease-out, sin rebote; el fondo se funde */
 @keyframes bk-fade {
   from {
     opacity: 0;
@@ -348,7 +334,7 @@ html.bk-js [data-reveal]:not([data-in]) {
 @keyframes bk-pop {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -357,11 +343,11 @@ html.bk-js [data-reveal]:not([data-in]) {
 }
 
 .bk-backdrop {
-  animation: bk-fade 280ms ease-out backwards;
+  animation: bk-fade 200ms ease-out backwards;
 }
 
 .bk-sheet-panel {
-  animation: bk-sheet-up 520ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  animation: bk-sheet-up 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
 @media (min-width: 900px) {
@@ -371,14 +357,14 @@ html.bk-js [data-reveal]:not([data-in]) {
 }
 
 .bk-pop {
-  animation: bk-pop 420ms cubic-bezier(0.34, 1.3, 0.64, 1) backwards;
+  animation: bk-pop 220ms var(--spring-smooth) backwards;
 }
 
 /* Pasos dentro de la hoja de reserva */
 @keyframes bk-step {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -387,7 +373,7 @@ html.bk-js [data-reveal]:not([data-in]) {
 }
 
 .bk-step {
-  animation: bk-step 420ms var(--spring-smooth) backwards;
+  animation: bk-step 240ms var(--spring-smooth) backwards;
 }
 
 /* Confirmación: el círculo entra con rebote y la marca se dibuja */
@@ -423,58 +409,6 @@ html.bk-js [data-reveal]:not([data-in]) {
   animation: bk-check-draw 420ms 260ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
 }
 
-/* Barra inferior móvil: el icono activo rebota al seleccionarse */
-@keyframes bk-tab-pop {
-  0% {
-    transform: scale(0.82);
-  }
-  55% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.bk-tab-pop {
-  animation: bk-tab-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Portada con profundidad: la imagen se desplaza más lento que la página.
-   Mejora progresiva: solo donde el navegador admite animaciones ligadas al scroll. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    @keyframes bk-parallax {
-      from {
-        transform: scale(1.12) translateY(-5%);
-      }
-      to {
-        transform: scale(1.12) translateY(5%);
-      }
-    }
-
-    /* El marco (que recorta con overflow) mide su paso por la pantalla;
-       la imagen de dentro se mueve según ese recorrido. */
-    .bk-parallax-frame {
-      view-timeline: --bk-parallax block;
-    }
-
-    .bk-parallax {
-      animation: bk-parallax linear both;
-      animation-duration: 1ms;
-      animation-timeline: --bk-parallax;
-      animation-range: cover 0% cover 100%;
-      will-change: transform;
-    }
-  }
-}
-
-@media print {
-  [data-reveal] {
-    opacity: 1 !important;
-  }
-}
-
 /* Barra superior: más sólida al bajar */
 html[data-theme="light"] .bk-glass {
   border-color: rgba(0, 0, 0, 0.08) rgba(0, 0, 0, 0.05) rgba(0, 0, 0, 0.05) rgba(0, 0, 0, 0.08);
@@ -486,11 +420,8 @@ html[data-theme="light"][data-scrolled] header.bk-glass-nav {
 }
 
 html[data-theme="light"] .bk-mglass {
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.06),
-    0 20px 52px -25px rgba(0, 0, 0, 0.18);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
 html[data-theme="light"] .bk-mpanel {
@@ -513,21 +444,12 @@ html[data-theme="light"] svg [stroke="#fff"] {
 /* Inicio de sesión en modo día: escenario claro, mismo haz de luz */
 html[data-theme="light"] .bk-stage-floor {
   background: radial-gradient(
-    ellipse 38% 58% at calc(50% + var(--lx) * 7%) 44%,
+    ellipse 38% 58% at 50% 44%,
     #ffffff 0%,
     #f3f6fb 40%,
     #eceff4 70%,
     #f5f5f7 90%
   );
-}
-
-html[data-theme="light"] .bk-stage-beam {
-  mix-blend-mode: multiply;
-  opacity: 0.35;
-}
-
-html[data-theme="light"] .bk-stage-rings i {
-  border-color: rgba(0, 102, 204, 0.3);
 }
 
 html[data-theme="light"] .bk-stage-vignette {
@@ -699,57 +621,10 @@ html[data-scrolled] header.bk-glass-nav {
   width: var(--w);
 }
 
-/* Brillo que sigue al cursor en las tarjetas (azul de acción) */
-.bk-glow {
-  --gx: 50%;
-  --gy: 50%;
-}
-
-.bk-glow::before,
-.bk-glow::after {
-  content: "";
-  position: absolute;
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 350ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.bk-glow::before {
-  inset: -1px;
-  padding: 1.5px;
-  background: radial-gradient(190px circle at var(--gx) var(--gy), hsl(211 100% 62%), transparent 70%);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
-}
-
-.bk-glow::after {
-  inset: 0;
-  background: radial-gradient(240px circle at var(--gx) var(--gy), hsl(211 100% 60% / 0.17), transparent 70%);
-}
-
-@media (hover: hover) {
-  .bk-glow:hover::before,
-  .bk-glow:hover::after {
-    opacity: 1;
-  }
-}
-
-.bk-glow:focus-visible::before,
-.bk-glow:focus-visible::after {
-  opacity: 1;
-}
-
 /* Métricas del dueño: material de cristal */
 .bk-mglass {
-  background: rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
-  backdrop-filter: blur(22px) saturate(1.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 20px 52px -25px rgba(0, 0, 0, 0.7);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .bk-mpanel {
@@ -767,7 +642,7 @@ html[data-scrolled] header.bk-glass-nav {
   }
 }
 
-/* Inicio de sesión: haz de luz sobre el emblema, con inclinación que sigue al cursor */
+/* Inicio de sesión: luz suave sobre el emblema plano */
 @keyframes bk-stage-fade {
   from {
     opacity: 0;
@@ -777,40 +652,12 @@ html[data-scrolled] header.bk-glass-nav {
 @keyframes bk-stage-land {
   from {
     opacity: 0;
-    transform: translateY(-36px) scale(0.94);
-    filter: blur(10px);
-  }
-}
-
-@keyframes bk-stage-ring {
-  0% {
-    transform: scale(1);
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(4.8);
-    opacity: 0;
-  }
-}
-
-@keyframes bk-stage-ping {
-  0% {
-    transform: scale(0.6);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
   }
 }
 
 .bk-stage {
   position: relative;
-  --lx: 0;
-  --ly: 0;
 }
 
 .bk-stage-bg {
@@ -825,62 +672,13 @@ html[data-scrolled] header.bk-glass-nav {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 38% 58% at calc(50% + var(--lx) * 7%) 44%,
+    ellipse 38% 58% at 50% 44%,
     #2a3446 0%,
     #171c26 36%,
     #0a0b0e 64%,
     #000 84%
   );
-  animation: bk-stage-fade 1.2s ease-out both;
-}
-
-.bk-stage-beam {
-  position: absolute;
-  left: 50%;
-  top: -200px;
-  width: 640px;
-  height: 560px;
-  margin-left: -320px;
-  transform-origin: 50% 100%;
-  transform: rotate(calc(var(--lx) * 12deg));
-  filter: blur(26px);
-  mix-blend-mode: screen;
-  animation: bk-stage-fade 1.6s 0.1s ease-out both;
-}
-
-.bk-stage-beam i {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(rgba(150, 200, 255, 0.24), rgba(150, 200, 255, 0.08) 70%, transparent);
-  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
-}
-
-.bk-stage-rings {
-  position: absolute;
-  left: 50%;
-  top: 250px;
-  width: 0;
-  height: 0;
-}
-
-.bk-stage-rings i {
-  position: absolute;
-  left: -150px;
-  top: -26px;
-  width: 300px;
-  height: 52px;
-  border-radius: 50%;
-  border: 0.7px solid rgba(160, 205, 255, 0.4);
-  opacity: 0;
-  animation: bk-stage-ring 6s cubic-bezier(0.15, 0.6, 0.3, 1) infinite;
-}
-
-.bk-stage-rings i:nth-child(2) {
-  animation-delay: 2s;
-}
-
-.bk-stage-rings i:nth-child(3) {
-  animation-delay: 4s;
+  animation: bk-stage-fade 500ms ease-out both;
 }
 
 .bk-stage-vignette {
@@ -893,29 +691,23 @@ html[data-scrolled] header.bk-glass-nav {
   position: relative;
   display: grid;
   place-items: center;
-  width: 104px;
-  height: 104px;
+  width: 96px;
+  height: 96px;
   margin: 0 auto 28px;
-  border-radius: 28px;
-  background: linear-gradient(180deg, #2b2c30 0%, #131417 42%, #060607 100%);
+  border-radius: 26px;
+  background: #1d1d1f;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 -10px 22px rgba(0, 0, 0, 0.75),
-    0 30px 50px -20px rgba(0, 0, 0, 0.95);
-  transform: perspective(900px) rotateY(calc(var(--lx) * 12deg)) rotateX(calc(var(--ly) * -9deg));
-  animation: bk-stage-land 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 24px 40px -24px rgba(0, 0, 0, 0.8);
+  animation: bk-stage-land 420ms var(--spring-smooth) both;
 }
 
 .bk-key-letter {
-  font-size: 54px;
-  font-weight: 700;
+  font-size: 50px;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.04em;
-  background: linear-gradient(180deg, #fff, #b9bcc1);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  letter-spacing: -0.03em;
+  color: #f5f5f7;
 }
 
 .bk-key-live {
@@ -926,33 +718,21 @@ html[data-scrolled] header.bk-glass-nav {
   height: 7px;
   border-radius: 50%;
   background: #2997ff;
-  box-shadow: 0 0 10px 1px rgba(41, 151, 255, 0.9);
 }
 
-.bk-key-live::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 1px solid rgba(41, 151, 255, 0.75);
-  animation: bk-stage-ping 2s ease-out infinite;
+html[data-theme="light"] .bk-key {
+  background: #ffffff;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 24px 40px -24px rgba(0, 0, 0, 0.18);
 }
 
-.bk-key-sheen {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  background: linear-gradient(
-    115deg,
-    transparent 36%,
-    rgba(255, 255, 255, 0.17) 48%,
-    rgba(255, 255, 255, 0.04) 56%,
-    transparent 64%
-  );
-  background-size: 260% 100%;
-  background-position: calc(50% - var(--lx) * 60%) 0;
+html[data-theme="light"] .bk-key-letter {
+  color: #1d1d1f;
+}
+
+html[data-theme="light"] .bk-key-live {
+  background: #0066cc;
 }
 
 /* Botón de cristal líquido: desenfoca lo que tiene detrás y marca el borde con luz */
@@ -970,6 +750,10 @@ html[data-scrolled] header.bk-glass-nav {
     inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.6),
     inset 0 0 6px 6px rgba(255, 255, 255, 0.1),
     inset 0 0 2px 2px rgba(255, 255, 255, 0.06);
+}
+
+.bk-liquid:hover {
+  background: rgba(0, 0, 0, 0.45);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -991,12 +775,18 @@ html[data-scrolled] header.bk-glass-nav {
   }
 }
 
+/* Movimiento reducido: nada se desplaza ni escala, pero los cambios de estado
+   (color, fondo, opacidad) siguen viéndose con un fundido corto. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition: none !important;
-    animation: none !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, opacity, box-shadow !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -1321,6 +1111,9 @@ html[data-scrolled] header.bk-glass-nav {
   }
   :where(html[data-theme="light"]) .text-\[rgba\(245\,245\,247\,0\.44\)\] {
     @apply text-[rgba(29,29,31,0.48)];
+  }
+  :where(html[data-theme="light"]) .text-\[rgba\(245\,245\,247\,0\.6\)\] {
+    @apply text-[rgba(29,29,31,0.62)];
   }
   :where(html[data-theme="light"]) .text-black {
     @apply text-white;
