@@ -499,7 +499,7 @@ export function AppShell({
                 active ? "text-[#f5f5f7]" : "text-[#86868b]"
               }`}
             >
-              <span className={`relative ${active ? "bk-tab-pop" : ""}`}>
+              <span className="relative">
                 {item.icon}
                 {item.badgeCount && item.badgeCount > 0 ? (
                   <span className="absolute -right-2 -top-1 grid min-w-4 place-items-center rounded-full bg-[#0071e3] px-1 text-[9px] font-semibold text-white tabular-nums">

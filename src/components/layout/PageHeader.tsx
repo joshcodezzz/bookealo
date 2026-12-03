@@ -17,7 +17,7 @@ export function PageHeader({
     <header className="bk-rise mb-10 flex flex-wrap items-end justify-between gap-4 min-[900px]:mb-12">
       <div className="max-w-2xl">
         {eyebrow && (
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[rgba(245,245,247,0.44)]">
+          <p className="mb-2.5 text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
             {eyebrow}
           </p>
         )}
