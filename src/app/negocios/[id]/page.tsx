@@ -234,18 +234,16 @@ export default async function BusinessDetailPage({
 
       {/* Portada independiente */}
       <div
-        className="group bk-rise bk-parallax-frame relative isolate mt-12 h-[240px] overflow-hidden rounded-[24px] sm:h-[340px] min-[900px]:mt-20 min-[900px]:h-[460px]"
-        style={{ animationDelay: "160ms" }}
+        className="group bk-rise relative isolate mt-12 h-[240px] overflow-hidden rounded-[24px] sm:h-[340px] min-[900px]:mt-20 min-[900px]:h-[460px]"
+        style={{ animationDelay: "60ms" }}
       >
-        <div className="bk-parallax h-full w-full">
-          <Artwork
-            src={business.cover_image_url}
-            alt={`Carátula de ${business.name}`}
-            seed={business.id}
-            size="cover"
-            className="rounded-none"
-          />
-        </div>
+        <Artwork
+          src={business.cover_image_url}
+          alt={`Carátula de ${business.name}`}
+          seed={business.id}
+          size="cover"
+          className="rounded-none"
+        />
         {canChat && (
           <form
             action={startConversationAction.bind(null, business.id)}
@@ -318,7 +316,6 @@ export default async function BusinessDetailPage({
 
       {/* Política de cancelación e información de pago */}
       <section
-        data-reveal
         className="mt-16 grid gap-12 sm:grid-cols-2 min-[900px]:mt-32 min-[900px]:gap-16"
       >
         <div className="border-t border-white/10 pt-6">
