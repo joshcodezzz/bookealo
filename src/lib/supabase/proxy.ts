@@ -55,12 +55,17 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verifica (y refresca si hace falta) la sesión. getClaims comprueba la firma localmente,
+  // sin una llamada extra al servicio de autenticación en cada visita.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId =
+    typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
+  const user = userId ? { id: userId } : null;
 
   const pathname = request.nextUrl.pathname;
-  const isAuthRoute = AUTH_ROUTES.some((route) => isPathOrChild(pathname, route));
+  const isAuthRoute = AUTH_ROUTES.some((route) =>
+    isPathOrChild(pathname, route),
+  );
   const isCustomerRoute = CUSTOMER_ROUTES.some((route) =>
     isPathOrChild(pathname, route),
   );
