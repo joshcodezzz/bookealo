@@ -232,7 +232,7 @@ export function PlanCheckout({
       <div className="grid gap-4 min-[900px]:grid-cols-[1.1fr_1fr]">
         {/* Qué incluye */}
         <section className="rounded-[24px] border border-white/[0.09] bg-[#111113] p-6 min-[900px]:p-8">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#86868b]">
+          <p className="text-[13px] font-medium text-[#86868b]">
             {isPro ? "Tu plan actual" : "Plan Pro"}
           </p>
           <h2 className="mt-2 text-[32px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#f5f5f7]">
