@@ -81,6 +81,9 @@ html[data-theme="light"] {
 html {
   background: var(--bg);
   overscroll-behavior-y: none;
+  /* iOS no agranda el texto por su cuenta al girar el teléfono */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 html,
@@ -104,8 +107,36 @@ textarea {
 
 a,
 button,
-[role="button"] {
+[role="button"],
+label,
+summary,
+input,
+select,
+textarea {
   touch-action: manipulation;
+}
+
+/* En pantallas táctiles los campos usan 16px: con menos, el iPhone hace zoom al tocarlos. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Área táctil de 44px alrededor de controles pequeños, sin cambiar cómo se ven.
+   En la capa de componentes para que `absolute` o `fixed` de Tailwind sigan mandando. */
+@layer components {
+  .bk-hit {
+    position: relative;
+  }
+}
+
+.bk-hit::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
 }
 
 html {
@@ -193,6 +224,7 @@ html {
   align-items: center;
   justify-content: center;
   min-width: 28px;
+  min-height: 44px;
   padding: 11px 21px;
   border: 1px solid var(--accent);
   border-radius: 980px;
