@@ -231,12 +231,12 @@ export function AppShell({
 
   if (isAuthPage) {
     return (
-      <div className="min-h-screen bg-black text-[#f5f5f7]">
+      <div className="min-h-dvh bg-black text-[#f5f5f7]">
         <header className="bk-glass-nav sticky top-0 z-30 border-b border-white/10">
           <div className="mx-auto flex h-[56px] max-w-[1080px] items-center justify-between px-6 pt-[var(--sat)] min-[900px]:h-[60px] min-[900px]:px-10">
             <Link
               href="/"
-              className="text-[19px] font-semibold tracking-[-0.03em] text-[#f5f5f7] min-[900px]:text-[20px]"
+              className="bk-hit text-[19px] font-semibold tracking-[-0.03em] text-[#f5f5f7] min-[900px]:text-[20px]"
             >
               Bookealo
             </Link>
@@ -244,7 +244,7 @@ export function AppShell({
               <ThemeToggle />
               <Link
                 href="/"
-                className="bk-tx text-[14px] text-[#86868b] hover:text-[#f5f5f7]"
+                className="bk-tx bk-hit text-[14px] text-[#86868b] hover:text-[#f5f5f7]"
               >
                 Explorar
               </Link>
@@ -309,7 +309,7 @@ export function AppShell({
     role === "customer" && Boolean(nextBooking) && pathname !== "/mis-reservas";
 
   return (
-    <div className="min-h-screen bg-black text-[#f5f5f7]">
+    <div className="min-h-dvh bg-black text-[#f5f5f7]">
       {/* Barra superior glass sticky (escritorio y móvil) */}
       <header className="bk-glass-nav sticky top-0 z-30 border-b border-white/10 pt-[var(--sat)]">
         <div className="mx-auto flex h-[48px] max-w-[1024px] items-center justify-between gap-6 px-6 min-[900px]:h-[44px] min-[900px]:px-[22px]">
@@ -317,7 +317,7 @@ export function AppShell({
           <Link
             href="/"
             aria-label="Bookealo, ir al inicio"
-            className="text-[19px] font-semibold tracking-[-0.03em] text-[#f5f5f7] opacity-90 transition-opacity hover:opacity-100 min-[900px]:text-[17px]"
+            className="bk-hit text-[19px] font-semibold tracking-[-0.03em] text-[#f5f5f7] opacity-90 transition-opacity hover:opacity-100 min-[900px]:text-[17px]"
           >
             Bookealo
           </Link>
@@ -363,7 +363,7 @@ export function AppShell({
                         ? "/panel"
                         : "/admin"
                   }
-                  className="bk-tx inline-flex h-[30px] items-center gap-2 rounded-full border border-white/10 bg-[#161618] pl-1.5 pr-3 text-[13px] font-medium text-[#f5f5f7] hover:bg-[#1f1f22]"
+                  className="bk-tx bk-hit inline-flex h-[30px] items-center gap-2 rounded-full border border-white/10 bg-[#161618] pl-1.5 pr-3 text-[13px] font-medium text-[#f5f5f7] hover:bg-[#1f1f22]"
                   aria-label="Mi cuenta"
                 >
                   <span className="grid h-6 w-6 place-items-center rounded-full bg-white/10 text-[11px] font-semibold text-[#f5f5f7]">
@@ -378,7 +378,7 @@ export function AppShell({
                     type="submit"
                     aria-label="Cerrar sesión"
                     title="Cerrar sesión"
-                    className="bk-tx grid h-[30px] w-[30px] cursor-pointer place-items-center rounded-full border border-white/10 bg-[#161618] text-[#86868b] hover:bg-[#1f1f22] hover:text-[#f5f5f7]"
+                    className="bk-tx bk-hit grid h-[30px] w-[30px] cursor-pointer place-items-center rounded-full border border-white/10 bg-[#161618] text-[#86868b] hover:bg-[#1f1f22] hover:text-[#f5f5f7]"
                   >
                     <LogOutIcon className="h-4 w-4" />
                   </button>
@@ -387,7 +387,7 @@ export function AppShell({
             ) : (
               <Link
                 href="/registro"
-                className="bk-cta h-[30px] px-4 text-[13px] min-[900px]:h-[28px] min-[900px]:px-3.5 min-[900px]:text-[12px]"
+                className="bk-cta bk-hit h-[30px] px-4 text-[13px] min-[900px]:h-[28px] min-[900px]:px-3.5 min-[900px]:text-[12px]"
               >
                 Crear cuenta
               </Link>
@@ -428,12 +428,12 @@ export function AppShell({
                 <h3 className="mb-2.5 font-semibold text-[#f5f5f7]/90">
                   {column.title}
                 </h3>
-                <ul className="space-y-2">
+                <ul className="min-[900px]:space-y-2">
                   {column.links.map((link) => (
                     <li key={link.href}>
                       <Link
                         href={link.href}
-                        className="text-[#86868b] hover:text-[#f5f5f7] hover:underline"
+                        className="inline-flex min-h-[40px] items-center text-[#86868b] hover:text-[#f5f5f7] hover:underline min-[900px]:min-h-0"
                       >
                         {link.label}
                       </Link>
