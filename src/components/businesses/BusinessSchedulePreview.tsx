@@ -45,7 +45,7 @@ export function BusinessSchedulePreview({
               <span className="font-medium capitalize text-[#f5f5f7]">
                 {DAY_NAMES_SHORT[dayIndex]}
               </span>
-              <span className="mt-0.5 block text-[11px] text-[#86868b] tabular-nums">
+              <span className="mt-0.5 block text-[12px] text-[#86868b] tabular-nums">
                 {hours}
               </span>
             </>
