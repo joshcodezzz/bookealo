@@ -34,6 +34,7 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Texto sobre fotos: `text-white`, nunca `text-[#f5f5f7]` (ese cambia a oscuro en modo día).
 - Ley de Hick: como máximo dos acciones por bloque y cinco categorías visibles antes de "Más".
 - Botones y enlaces táctiles de al menos 44 px. Respetar `prefers-reduced-motion`.
+- Teléfono: si un control se ve más chico que 44 px, agrégale la clase `bk-hit` (área táctil invisible). Los campos van a 16 px en pantallas táctiles, o el iPhone hace zoom. Usa `min-h-dvh`, no `min-h-screen`, y respeta `var(--sat)`/`var(--sab)` en lo que va pegado arriba o abajo.
 - No usar marcas, imágenes ni textos de terceros (Apple, X, etc.): de las referencias solo se toma la estructura.
 
 ## Negocios reales
