@@ -9,6 +9,7 @@ import {
   createListingAction,
   deleteBusinessMediaAction,
   setCoverImageAction,
+  setFeaturedAction,
   setListingActiveAction,
   updateListingAction,
   type UploadedMedia,
@@ -25,6 +26,7 @@ import {
   formatBytes,
   getMediaFormat,
 } from "@/lib/media";
+import { formatPanamaDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/client";
 import type { BusinessMediaRow } from "@/types/database";
 
@@ -34,6 +36,8 @@ export type AdminBusiness = {
   zone: string | null;
   category: BusinessCategory;
   plan: string;
+  /** Hasta cuándo está destacado; null si no lo está */
+  featuredUntil: string | null;
   isActive: boolean;
   phone: string | null;
   mapsUrl: string | null;
@@ -415,6 +419,15 @@ export function AdminListings({ businesses }: { businesses: AdminBusiness[] }) {
     });
   };
 
+  const toggleFeatured = async (business: AdminBusiness) => {
+    setTogglingId(business.id);
+    setRowError(null);
+    const result = await setFeaturedAction(business.id, business.featuredUntil ? 0 : 30);
+    setTogglingId(null);
+    if (!result.ok) setRowError({ id: business.id, message: result.error });
+    router.refresh();
+  };
+
   const toggleActive = async (business: AdminBusiness) => {
     setTogglingId(business.id);
     setRowError(null);
@@ -512,6 +525,11 @@ export function AdminListings({ businesses }: { businesses: AdminBusiness[] }) {
                             Oculto
                           </span>
                         )}
+                        {business.featuredUntil && (
+                          <span className="shrink-0 rounded-full border border-white/[0.09] px-2 py-0.5 text-[12px] font-medium text-[#f5f5f7]">
+                            Destacado hasta el {formatPanamaDate(business.featuredUntil)}
+                          </span>
+                        )}
                       </p>
                       <p className="mt-0.5 text-[13px] text-[#86868b]">
                         {[CATEGORIES[business.category].label, business.zone, business.plan === "pro" ? "Plan Pro" : "Plan Gratis", `${business.media.length} archivo(s)`, business.hasOwner ? null : "Sin dueño"]
@@ -532,6 +550,14 @@ export function AdminListings({ businesses }: { businesses: AdminBusiness[] }) {
                         className="min-h-11 cursor-pointer text-[#2997ff] hover:underline disabled:opacity-50"
                       >
                         {togglingId === business.id ? "Guardando…" : business.isActive ? "Ocultar" : "Publicar"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={togglingId === business.id}
+                        onClick={() => void toggleFeatured(business)}
+                        className="min-h-11 cursor-pointer text-[#2997ff] hover:underline disabled:opacity-50"
+                      >
+                        {business.featuredUntil ? "Quitar destacado" : "Destacar 30 días"}
                       </button>
                       <Button type="button" variant="secondary" size="sm" aria-expanded={editing} onClick={() => setEditId(editing ? null : business.id)}>
                         {editing ? "Cerrar edición" : "Editar"}
