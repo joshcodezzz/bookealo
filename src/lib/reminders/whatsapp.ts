@@ -13,6 +13,10 @@
  *   WHATSAPP_TEMPLATE         nombre de la plantilla aprobada
  *   WHATSAPP_TEMPLATE_LANG    idioma de la plantilla (por defecto "es")
  *   WHATSAPP_API_VERSION      versión de la Graph API, por ejemplo "v21.0" (la indica el panel de Meta)
+ *   WHATSAPP_OWNER_TEMPLATE   opcional: plantilla del aviso al dueño cuando entra una reserva. 5 variables:
+ *     {{1}} negocio · {{2}} cliente · {{3}} servicio · {{4}} fecha · {{5}} hora
+ *     Texto sugerido: "Reserva nueva en {{1}}: {{2}} reservó {{3}} para el {{4}} a las {{5}}.
+ *     Revísala en tu panel de Bookealo."
  */
 
 export type ReminderParams = {
@@ -47,6 +51,30 @@ export function normalizePhone(raw: string | null | undefined): string | null {
 }
 
 export async function sendWhatsAppReminder(toPhone: string, params: ReminderParams): Promise<SendResult> {
+  return sendWhatsAppTemplate(toPhone, process.env.WHATSAPP_TEMPLATE, [
+    params.name,
+    params.business,
+    params.service,
+    params.when,
+    params.date,
+    params.time,
+  ]);
+}
+
+export type OwnerAlertParams = { business?: string; customer?: string; service?: string; date?: string; time?: string };
+
+/** Nombre de la plantilla del aviso al dueño, o null si no está configurada. */
+export function ownerTemplate(): string | null {
+  return process.env.WHATSAPP_OWNER_TEMPLATE?.trim() || null;
+}
+
+export async function sendWhatsAppOwnerAlert(toPhone: string, params: OwnerAlertParams): Promise<SendResult> {
+  const template = ownerTemplate();
+  if (!template) return { ok: false, error: "Falta WHATSAPP_OWNER_TEMPLATE" };
+  return sendWhatsAppTemplate(toPhone, template, [params.business, params.customer, params.service, params.date, params.time]);
+}
+
+async function sendWhatsAppTemplate(toPhone: string, template: string | undefined, values: (string | undefined)[]): Promise<SendResult> {
   const missing = missingWhatsAppConfig();
   if (missing.length > 0) return { ok: false, error: `WhatsApp sin configurar: falta ${missing.join(", ")}` };
 
@@ -68,19 +96,12 @@ export async function sendWhatsAppReminder(toPhone: string, params: ReminderPara
         to: toPhone,
         type: "template",
         template: {
-          name: process.env.WHATSAPP_TEMPLATE,
+          name: template,
           language: { code: process.env.WHATSAPP_TEMPLATE_LANG ?? "es" },
           components: [
             {
               type: "body",
-              parameters: [
-                text(params.name),
-                text(params.business),
-                text(params.service),
-                text(params.when),
-                text(params.date),
-                text(params.time),
-              ],
+              parameters: values.map(text),
             },
           ],
         },

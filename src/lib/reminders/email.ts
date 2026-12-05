@@ -21,6 +21,8 @@ export type EmailPayload = {
   maps_url?: string | null;
   start?: string;
   price?: number | string | null;
+  /** Aviso al dueño: true si llegó como solicitud que debe confirmar. */
+  pending?: boolean;
 };
 
 export type BuiltEmail = { subject: string; html: string; text: string };
@@ -89,7 +91,13 @@ function sentence(text: string): string {
 
 type Copy = { subject: string; heading: string; intro: string; note?: string; cta: string; path: string };
 
-function copyFor(kind: EmailKind, recipient: EmailRecipient, p: Required<Pick<EmailPayload, "name" | "customer" | "business" | "service">>, when: { date: string; time: string }): Copy {
+function copyFor(
+  kind: EmailKind,
+  recipient: EmailRecipient,
+  p: Required<Pick<EmailPayload, "name" | "customer" | "business" | "service">>,
+  when: { date: string; time: string },
+  pending = false,
+): Copy {
   const at = when.date ? `${when.date} a las ${when.time}` : "";
 
   if (recipient === "owner") {
@@ -99,6 +107,16 @@ function copyFor(kind: EmailKind, recipient: EmailRecipient, p: Required<Pick<Em
         heading: "Se canceló una reserva",
         intro: `${sentence(`${p.customer} canceló su reserva de ${p.service}${at ? ` del ${at}` : ""}`)} Ese horario quedó libre otra vez.`,
         cta: "Ver mi agenda",
+        path: "/panel",
+      };
+    }
+    if (pending) {
+      return {
+        subject: `Solicitud nueva: ${p.service}${when.date ? `, ${when.date} ${when.time}` : ""}`,
+        heading: "Tienes una solicitud nueva",
+        intro: sentence(`${p.customer} quiere reservar ${p.service}${at ? ` para el ${at}` : ""}`),
+        note: "Confírmala o recházala desde tu panel. Mientras más rápido respondas, más fácil es que el cliente vuelva.",
+        cta: "Responder solicitud",
         path: "/panel",
       };
     }
@@ -168,7 +186,7 @@ export function buildReminderEmail(kind: EmailKind, recipient: EmailRecipient, p
     service: payload.service?.trim() || "tu servicio",
   };
   const when = formatWhen(payload.start);
-  const copy = copyFor(kind, recipient, p, when);
+  const copy = copyFor(kind, recipient, p, when, payload.pending === true);
   const price = formatPrice(payload.price);
   const maps = safeUrl(payload.maps_url);
   const link = `${origin}${copy.path}`;
