@@ -1,22 +1,26 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { buildReminderEmail, missingEmailConfig, sendEmail, type EmailPayload } from "@/lib/reminders/email";
 import { missingWhatsAppConfig, normalizePhone, sendWhatsAppReminder, type ReminderParams } from "@/lib/reminders/whatsapp";
-import type { Database } from "@/types/database";
+import type { Database, ReminderKind } from "@/types/database";
 
 /**
- * Envía los recordatorios en cola. Lo llama un programador (cada 5 minutos) con:
- *   Authorization: Bearer <CRON_SECRET>
+ * Envía los avisos en cola (correo y WhatsApp). Lo llama Supabase (pg_net) cada 5 minutos y en
+ * cuanto se confirma o cancela una reserva, con:
+ *   Authorization: Bearer <clave interna>
+ * La clave la genera la base y vive en Vault (`reminders_cron_secret`); aquí se lee con la clave de
+ * servicio para compararla. También se acepta CRON_SECRET si está configurado en Vercel.
  *
  * Variables de entorno (solo servidor):
- *   CRON_SECRET                 contraseña larga que solo conoce el programador
- *   SUPABASE_SERVICE_ROLE_KEY   clave de servicio de Supabase (lee la cola, que tiene teléfonos)
- *   + las de WhatsApp (ver src/lib/reminders/whatsapp.ts)
+ *   SUPABASE_SERVICE_ROLE_KEY   lee la cola (tiene correos y teléfonos)
+ *   RESEND_API_KEY, EMAIL_FROM  correos (ver src/lib/reminders/email.ts)
+ *   WHATSAPP_*                  opcional (ver src/lib/reminders/whatsapp.ts)
  *
- * Mientras falte algo responde 503 y no toca la cola: los avisos siguen en 'queued'.
+ * Sin correo configurado, los correos se quedan en cola sin tocarse. Sin WhatsApp configurado, los
+ * avisos de WhatsApp se marcan como omitidos para no acumularse.
  */
 
-/** Compara sin filtrar por tiempo de respuesta cuántos caracteres acertó quien prueba. */
 function sameSecret(received: string, expected: string): boolean {
   const a = Buffer.from(received);
   const b = Buffer.from(expected);
@@ -25,46 +29,51 @@ function sameSecret(received: string, expected: string): boolean {
 
 const BATCH = 40;
 const MAX_ATTEMPTS = 3;
+const TIMED: ReminderKind[] = ["24h", "2h", "30m"];
+/** Un aviso de confirmación o cancelación con más de un día ya no tiene sentido. */
+const EVENT_TTL_MS = 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-
-  const missing = [
-    ...(secret ? [] : ["CRON_SECRET"]),
-    ...(serviceKey ? [] : ["SUPABASE_SERVICE_ROLE_KEY"]),
-    ...missingWhatsAppConfig(),
-  ];
-
-  // Sin secreto configurado no se puede autenticar a nadie.
-  if (!secret) return NextResponse.json({ error: "No configurado", missing }, { status: 503 });
-  if (!sameSecret(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
-  if (missing.length > 0 || !serviceKey || !supabaseUrl) {
-    return NextResponse.json({ error: "No configurado", missing }, { status: 503 });
+  if (!serviceKey || !supabaseUrl) {
+    return NextResponse.json({ error: "No configurado", missing: ["SUPABASE_SERVICE_ROLE_KEY"] }, { status: 503 });
   }
 
   const supabase = createClient<Database>(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-  const nowIso = new Date().toISOString();
 
-  const { data: queued, error } = await supabase
+  const { data: dbSecret } = await supabase.rpc("reminders_cron_secret");
+  const accepted = [typeof dbSecret === "string" ? dbSecret : null, process.env.CRON_SECRET ?? null].filter(
+    (value): value is string => Boolean(value),
+  );
+  const header = request.headers.get("authorization") ?? "";
+  if (accepted.length === 0 || !accepted.some((secret) => sameSecret(header, `Bearer ${secret}`))) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  const emailReady = missingEmailConfig().length === 0;
+  const whatsappReady = missingWhatsAppConfig().length === 0;
+
+  let query = supabase
     .from("booking_reminders")
-    .select("id, booking_id, kind, due_at, to_phone, params, attempts")
+    .select("id, booking_id, kind, channel, recipient, due_at, to_phone, to_email, params, attempts")
     .eq("status", "queued")
-    .lte("due_at", nowIso)
+    .lte("due_at", new Date().toISOString())
     .order("due_at", { ascending: true })
     .limit(BATCH);
+  // Sin correo configurado, no se leen los correos: se quedan en cola para cuando esté listo.
+  if (!emailReady) query = query.neq("channel", "email");
 
+  const { data: queued, error } = await query;
   if (error) return NextResponse.json({ error: "No se pudo leer la cola" }, { status: 500 });
-  if (!queued || queued.length === 0) return NextResponse.json({ sent: 0, failed: 0, skipped: 0 });
+  if (!queued || queued.length === 0) {
+    return NextResponse.json({ sent: 0, failed: 0, skipped: 0, email: emailReady, whatsapp: whatsappReady });
+  }
 
-  // Se vuelve a comprobar cada reserva justo antes de enviar.
   const { data: bookings } = await supabase
     .from("bookings")
     .select("id, status, start_time")
-    .in("id", queued.map((r) => r.booking_id));
+    .in("id", [...new Set(queued.map((r) => r.booking_id))]);
   const bookingById = new Map((bookings ?? []).map((b) => [b.id, b]));
 
   let sent = 0;
@@ -78,23 +87,55 @@ export async function POST(request: Request) {
       await supabase.from("booking_reminders").update({ status: "skipped", error: reason }).eq("id", reminder.id);
     };
 
-    if (!booking || booking.status !== "confirmed") {
-      await skip("Reserva cancelada");
-      continue;
-    }
-    if (Date.parse(booking.start_time) <= Date.now()) {
-      await skip("La reserva ya empezó");
-      continue;
-    }
-    const phone = normalizePhone(reminder.to_phone);
-    if (!phone) {
-      await skip("Teléfono inválido");
+    if (!booking) {
+      await skip("La reserva ya no existe");
       continue;
     }
 
-    const result = await sendWhatsAppReminder(phone, (reminder.params ?? {}) as ReminderParams);
+    // Se vuelve a comprobar la reserva justo antes de enviar.
+    if (TIMED.includes(reminder.kind)) {
+      if (booking.status !== "confirmed") {
+        await skip("Reserva cancelada");
+        continue;
+      }
+      if (Date.parse(booking.start_time) <= Date.now()) {
+        await skip("La reserva ya empezó");
+        continue;
+      }
+    } else {
+      if (Date.now() - Date.parse(reminder.due_at) > EVENT_TTL_MS) {
+        await skip("Aviso vencido");
+        continue;
+      }
+      if (reminder.kind === "cancelled" ? booking.status !== "cancelled" : booking.status !== "confirmed") {
+        await skip("La reserva cambió de estado");
+        continue;
+      }
+    }
+
+    let result: { ok: true } | { ok: false; error: string };
+
+    if (reminder.channel === "email") {
+      if (!reminder.to_email) {
+        await skip("Sin correo");
+        continue;
+      }
+      const email = buildReminderEmail(reminder.kind, reminder.recipient, (reminder.params ?? {}) as EmailPayload);
+      result = await sendEmail(reminder.to_email, email, `bookealo-${reminder.id}`);
+    } else {
+      if (!whatsappReady) {
+        await skip("WhatsApp sin configurar");
+        continue;
+      }
+      const phone = normalizePhone(reminder.to_phone);
+      if (!phone) {
+        await skip("Teléfono inválido");
+        continue;
+      }
+      result = await sendWhatsAppReminder(phone, (reminder.params ?? {}) as ReminderParams);
+    }
+
     const attempts = reminder.attempts + 1;
-
     if (result.ok) {
       sent += 1;
       await supabase
@@ -103,7 +144,6 @@ export async function POST(request: Request) {
         .eq("id", reminder.id);
     } else {
       failed += 1;
-      // Se reintenta en la próxima pasada hasta agotar los intentos.
       await supabase
         .from("booking_reminders")
         .update({ status: attempts >= MAX_ATTEMPTS ? "failed" : "queued", attempts, error: result.error })
@@ -111,5 +151,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ sent, failed, skipped });
+  return NextResponse.json({ sent, failed, skipped, email: emailReady, whatsapp: whatsappReady });
 }
