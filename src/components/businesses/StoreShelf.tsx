@@ -25,6 +25,8 @@ export type ShelfBusiness = {
   recentBookings: number;
   /** Ficha informativa: el negocio aún no recibe reservas aquí (no tiene servicios cargados). */
   listedOnly?: boolean;
+  /** Ocupa un lugar pagado (Destacado) en esta lista: lleva la etiqueta. */
+  promoted?: boolean;
 };
 
 /** La prueba social solo aparece cuando el número es real y significativo */
@@ -210,6 +212,11 @@ export function BusinessShelfCard({
       href={`/negocios/${business.id}`}
       className={`group relative flex flex-col bg-[#1d1d1f] ${CARD_MOTION} ${c.root}`}
     >
+      {business.promoted && (
+        <span className="absolute left-3 top-3 z-[1] inline-flex items-center rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-medium leading-none text-white ring-1 ring-inset ring-white/15 backdrop-blur-md min-[560px]:left-4 min-[560px]:top-4">
+          Destacado
+        </span>
+      )}
       <div aria-hidden="true" className={`aspect-[4/3] w-full overflow-hidden ${c.media}`}>
         <Artwork
           src={business.cover_image_url}

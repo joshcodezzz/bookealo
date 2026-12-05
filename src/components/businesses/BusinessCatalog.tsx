@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Artwork } from "@/components/ui/Artwork";
 import { SuggestedForYou } from "@/components/businesses/SuggestedForYou";
+import { promoteFeatured } from "@/lib/featured";
 import {
   BusinessShelfCard,
   Shelf,
@@ -55,6 +56,10 @@ export type CatalogBusiness = {
   recentBookings: number;
   /** Ficha informativa: sin servicios cargados, todavía no se puede reservar aquí */
   listedOnly?: boolean;
+  /** Pagó Destacado y está vigente */
+  featured?: boolean;
+  /** Ocupa un lugar destacado en la lista donde aparece (lo decide promoteFeatured) */
+  promoted?: boolean;
 };
 
 type BusinessCatalogProps = {
@@ -63,6 +68,8 @@ type BusinessCatalogProps = {
   showSuggestions?: boolean;
   /** Segundo enlace del encabezado, según quién mira: iniciar sesión, mis reservas, mi panel… */
   accountLink?: { href: string; label: string };
+  /** Fecha de Panamá: hace que los destacados se turnen cada día (la calcula el servidor). */
+  featuredSeed?: string;
 };
 
 /** Contenedor centrado al ancho de lectura de apple.com */
@@ -150,6 +157,7 @@ export function BusinessCatalog({
   businesses,
   showSuggestions = false,
   accountLink = { href: "/login", label: "Iniciar sesión" },
+  featuredSeed = "",
 }: BusinessCatalogProps) {
   const [query, setQuery] = useState("");
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
@@ -285,12 +293,14 @@ export function BusinessCatalog({
     const list = usingSmart && smartMatches ? smartMatches : literalMatches;
     // Lo que se puede reservar hoy va primero; el resto conserva su orden.
     // Y las fichas informativas, que no se pueden reservar, quedan al final.
-    return [...list].sort(
+    const sorted = [...list].sort(
       (a, b) =>
         Number(Boolean(a.listedOnly)) - Number(Boolean(b.listedOnly)) ||
         Number(Boolean(b.todayFirstSlot)) - Number(Boolean(a.todayFirstSlot)),
     );
-  }, [usingSmart, smartMatches, literalMatches]);
+    // Un destacado que coincide con la búsqueda sube al primer lugar, con su etiqueta.
+    return promoteFeatured(sorted, `${featuredSeed}:resultados`);
+  }, [usingSmart, smartMatches, literalMatches, featuredSeed]);
 
   const understoodChips = useMemo(() => {
     if (!usingSmart || !understood) return [];
@@ -314,10 +324,13 @@ export function BusinessCatalog({
     return orderedCategories
       .map((category) => ({
         category,
-        items: filteredBusinesses.filter((b) => b.category === category && !b.listedOnly),
+        items: promoteFeatured(
+          filteredBusinesses.filter((b) => b.category === category && !b.listedOnly),
+          `${featuredSeed}:${category}`,
+        ),
       }))
       .filter((g) => g.items.length > 0);
-  }, [hasActiveFilter, filteredBusinesses, orderedCategories]);
+  }, [hasActiveFilter, filteredBusinesses, orderedCategories, featuredSeed]);
 
   // Las fichas informativas van juntas en un solo estante, al final.
   const comingSoon = useMemo(() => businesses.filter((b) => b.listedOnly), [businesses]);
@@ -350,9 +363,14 @@ export function BusinessCatalog({
   // Solo se sugieren negocios que ya se pueden reservar.
   const bookable = useMemo(() => businesses.filter((b) => !b.listedOnly), [businesses]);
   // Lo que más decide una reserva es si hay turno hoy: va en el primer estante.
+  // Un destacado con turnos hoy toma la primera tarjeta del estante.
   const availableNow = useMemo(
-    () => businesses.filter((b) => b.todayFirstSlot !== null).slice(0, MAX_TODAY),
-    [businesses],
+    () =>
+      promoteFeatured(
+        businesses.filter((b) => b.todayFirstSlot !== null),
+        `${featuredSeed}:hoy`,
+      ).slice(0, MAX_TODAY),
+    [businesses, featuredSeed],
   );
 
   const selectedIsEmpty = selectedCategory ? countByCategory[selectedCategory] === 0 : false;
