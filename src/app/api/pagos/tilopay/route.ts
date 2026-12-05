@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth";
 import { getOwnerBusinessAndServices } from "@/lib/owner";
-import { friendlyDbError, publicOrigin } from "@/lib/payments/common";
+import { friendlyDbError, parsePurpose, publicOrigin } from "@/lib/payments/common";
 import {
   createTilopayCheckout,
   getTilopayConfig,
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   const { user, profile } = await getAuthContext();
   if (!user || profile?.role !== "business_owner") {
     return NextResponse.json(
-      { error: "Solo el dueño del negocio puede pagar el plan." },
+      { error: "Solo el dueño del negocio puede hacer este pago." },
       { status: 403 },
     );
   }
@@ -35,9 +35,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const body = (await request.json().catch(() => ({}))) as { purpose?: unknown };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_plan_payment", {
     p_provider: "tilopay",
+    p_purpose: parsePurpose(body.purpose),
   });
   const payment = data?.[0];
   if (error || !payment) {
