@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth";
-import { friendlyDbError, publicOrigin } from "@/lib/payments/common";
+import { friendlyDbError, parsePurpose, publicOrigin } from "@/lib/payments/common";
 import {
   createYappyOrder,
   getYappyConfig,
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   const { user, profile } = await getAuthContext();
   if (!user || profile?.role !== "business_owner") {
     return NextResponse.json(
-      { error: "Solo el dueño del negocio puede pagar el plan." },
+      { error: "Solo el dueño del negocio puede hacer este pago." },
       { status: 403 },
     );
   }
@@ -28,7 +28,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = (await request.json().catch(() => ({}))) as { phone?: unknown };
+  const body = (await request.json().catch(() => ({}))) as {
+    phone?: unknown;
+    purpose?: unknown;
+  };
   const phone = normalizeYappyPhone(
     typeof body.phone === "string" ? body.phone : "",
   );
@@ -42,6 +45,7 @@ export async function POST(request: NextRequest) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("start_plan_payment", {
     p_provider: "yappy",
+    p_purpose: parsePurpose(body.purpose),
   });
   const payment = data?.[0];
   if (error || !payment) {
