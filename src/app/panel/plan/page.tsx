@@ -10,6 +10,7 @@ import { requireRole } from "@/lib/auth";
 import { getOwnerBusinessAndServices } from "@/lib/owner";
 import { getTilopayConfig } from "@/lib/payments/tilopay";
 import { getYappyConfig } from "@/lib/payments/yappy";
+import { isFeaturedActive } from "@/lib/featured";
 import { resolvePlan } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ const RESULT_MESSAGES: Record<
   string,
   { tone: "ok" | "error" | "info"; text: string }
 > = {
-  ok: { tone: "ok", text: "Pago recibido. Tu negocio ya está en el Plan Pro." },
+  ok: { tone: "ok", text: "Pago recibido. Ya quedó activo en tu negocio." },
   fallo: {
     tone: "error",
     text: "El pago no se completó. No se te cobró nada; puedes intentarlo de nuevo.",
@@ -46,7 +47,7 @@ export default async function PlanPage({
     "/panel/plan",
   );
   const { business } = await getOwnerBusinessAndServices(user.id);
-  const { pago } = await searchParams;
+  const { pago, producto } = await searchParams;
 
   if (!business) {
     return (
@@ -65,12 +66,12 @@ export default async function PlanPage({
   const [planRes, paymentsRes] = await Promise.all([
     supabase
       .from("businesses")
-      .select("plan, plan_expires_at")
+      .select("plan, plan_expires_at, featured_until")
       .eq("id", business.id)
       .maybeSingle(),
     supabase
       .from("payments")
-      .select("order_id, provider, amount, status, created_at, paid_at")
+      .select("order_id, purpose, provider, amount, status, created_at, paid_at")
       .eq("business_id", business.id)
       .order("created_at", { ascending: false })
       .limit(6),
@@ -79,6 +80,9 @@ export default async function PlanPage({
   const plan = resolvePlan(planRes.data?.plan, planRes.data?.plan_expires_at);
   const expiresAt =
     plan === "pro" ? (planRes.data?.plan_expires_at ?? null) : null;
+  const featuredUntil = isFeaturedActive(planRes.data?.featured_until)
+    ? (planRes.data?.featured_until ?? null)
+    : null;
   const yappy = getYappyConfig();
   const tilopayReady = Boolean(getTilopayConfig());
   const serverReady = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -86,6 +90,7 @@ export default async function PlanPage({
 
   const payments: PlanPayment[] = (paymentsRes.data ?? []).map((p) => ({
     orderId: p.order_id,
+    purpose: p.purpose,
     provider: p.provider,
     amount: Number(p.amount),
     status: p.status,
@@ -98,11 +103,13 @@ export default async function PlanPage({
       <PageHeader
         eyebrow="Panel del dueño"
         title="Tu plan"
-        subtitle="Activa Pro para ver cuánto generas, quiénes son tus clientes fieles y cuándo se llena tu agenda."
+        subtitle="Pro te muestra cuánto generas y quiénes son tus clientes fieles. Destacado te pone primero donde te buscan."
       />
       <PlanCheckout
         plan={plan}
         expiresAt={expiresAt}
+        featuredUntil={featuredUntil}
+        initialProduct={producto === "destacado" ? "featured" : undefined}
         defaultPhone={profile.phone ?? ""}
         yappyCdn={serverReady && yappy ? yappy.cdn : null}
         yappyTest={Boolean(yappy && !yappy.live)}
