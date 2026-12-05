@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isFeaturedActive } from "@/lib/featured";
 import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -23,7 +24,7 @@ export default async function AdminPage() {
   const [businessesRes, mediaRes, ownersRes] = await Promise.all([
     supabase
       .from("businesses")
-      .select("id, name, zone, phone, maps_url, category, plan, is_active, cover_image_url, amenities, owner_id")
+      .select("id, name, zone, phone, maps_url, category, plan, featured_until, is_active, cover_image_url, amenities, owner_id")
       .order("created_at", { ascending: false }),
     supabase
       .from("business_media")
@@ -58,6 +59,7 @@ export default async function AdminPage() {
     zone: b.zone,
     category: resolveCategory(b.category, b.name, ...parseAmenities(b.amenities)),
     plan: b.plan ?? "gratis",
+    featuredUntil: isFeaturedActive(b.featured_until) ? (b.featured_until ?? null) : null,
     isActive: b.is_active,
     phone: b.phone,
     mapsUrl: b.maps_url,
