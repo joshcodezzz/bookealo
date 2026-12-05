@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { requireRole } from "@/lib/auth";
 import { formatPanamaDate, formatPanamaTime } from "@/lib/dates";
+import { maskEmail, missingEmailConfig } from "@/lib/reminders/email";
 import { missingWhatsAppConfig } from "@/lib/reminders/whatsapp";
 import { createClient } from "@/lib/supabase/server";
 import type { ReminderKind, ReminderStatus } from "@/types/database";
@@ -16,6 +17,9 @@ const KIND_LABELS: Record<ReminderKind, string> = {
   "24h": "24 horas antes",
   "2h": "2 horas antes",
   "30m": "30 minutos antes",
+  confirm: "Confirmación",
+  new_booking: "Reserva nueva (dueño)",
+  cancelled: "Cancelación",
 };
 
 const STATUS: Record<ReminderStatus, { label: string; tone: string }> = {
@@ -37,15 +41,13 @@ export default async function AdminRecordatoriosPage() {
   const supabase = await createClient();
   const { data: reminders, error } = await supabase
     .from("booking_reminders")
-    .select("id, kind, due_at, to_name, to_phone, message, status, error, attempts, sent_at")
+    .select("id, kind, channel, recipient, due_at, to_name, to_phone, to_email, message, status, error, attempts, sent_at")
     .order("due_at", { ascending: false })
     .limit(100);
 
-  const missing = [
-    ...(process.env.CRON_SECRET ? [] : ["CRON_SECRET"]),
-    ...(process.env.SUPABASE_SERVICE_ROLE_KEY ? [] : ["SUPABASE_SERVICE_ROLE_KEY"]),
-    ...missingWhatsAppConfig(),
-  ];
+  const serviceMissing = process.env.SUPABASE_SERVICE_ROLE_KEY ? [] : ["SUPABASE_SERVICE_ROLE_KEY"];
+  const emailMissing = [...serviceMissing, ...missingEmailConfig()];
+  const whatsappMissing = [...serviceMissing, ...missingWhatsAppConfig()];
   const rows = reminders ?? [];
   const count = (status: ReminderStatus) => rows.filter((r) => r.status === status).length;
 
@@ -54,7 +56,7 @@ export default async function AdminRecordatoriosPage() {
       <PageHeader
         eyebrow="Super Admin"
         title="Recordatorios"
-        subtitle="Avisos de reserva a 24 horas, 2 horas y 30 minutos."
+        subtitle="Correos de confirmación, cancelación y recordatorio, y avisos por WhatsApp."
         action={
           <Link href="/admin" className="text-[14px] text-[#2997ff] hover:underline">
             Volver a administración
@@ -62,21 +64,38 @@ export default async function AdminRecordatoriosPage() {
         }
       />
 
-      <Card className="p-5">
-        <h2 className="text-[17px] font-semibold text-[#f5f5f7]">
-          {missing.length === 0 ? "WhatsApp conectado" : "WhatsApp todavía no está conectado"}
-        </h2>
-        <p className="mt-1 text-[14px] leading-[1.47] text-[#86868b]">
-          {missing.length === 0
-            ? "Los avisos en cola se envían cada vez que el programador llama a /api/reminders/send."
-            : "La cola se arma sola, pero nada se envía hasta completar la configuración. Los avisos quedan «En cola»."}
-        </p>
-        {missing.length > 0 && (
-          <p className="mt-3 text-[13px] text-[#86868b]">
-            Falta en Vercel: <span className="text-[#f5f5f7]">{missing.join(", ")}</span>
+      <div className="grid gap-4 min-[900px]:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="text-[17px] font-semibold text-[#f5f5f7]">
+            {emailMissing.length === 0 ? "Correo conectado" : "El correo todavía no está conectado"}
+          </h2>
+          <p className="mt-1 text-[14px] leading-[1.47] text-[#86868b]">
+            {emailMissing.length === 0
+              ? "Confirmaciones, cancelaciones y recordatorios de 24 y 2 horas salen solos para los clientes con cuenta."
+              : "Los correos se arman y esperan «En cola». Salen en cuanto completes la configuración."}
           </p>
-        )}
-      </Card>
+          {emailMissing.length > 0 && (
+            <p className="mt-3 text-[13px] text-[#86868b]">
+              Falta en Vercel: <span className="text-[#f5f5f7]">{emailMissing.join(", ")}</span>
+            </p>
+          )}
+        </Card>
+        <Card className="p-5">
+          <h2 className="text-[17px] font-semibold text-[#f5f5f7]">
+            {whatsappMissing.length === 0 ? "WhatsApp conectado" : "WhatsApp sin conectar (opcional)"}
+          </h2>
+          <p className="mt-1 text-[14px] leading-[1.47] text-[#86868b]">
+            {whatsappMissing.length === 0
+              ? "Los recordatorios de 24 horas, 2 horas y 30 minutos también salen por WhatsApp."
+              : "Mientras no esté conectado, los avisos de WhatsApp se marcan como omitidos."}
+          </p>
+          {whatsappMissing.length > 0 && (
+            <p className="mt-3 text-[13px] text-[#86868b]">
+              Falta en Vercel: <span className="text-[#f5f5f7]">{whatsappMissing.join(", ")}</span>
+            </p>
+          )}
+        </Card>
+      </div>
 
       {error ? (
         <p role="alert" className="rounded-[14px] border border-[#ff6961]/40 px-4 py-3 text-[14px] text-[#ff6961]">
@@ -96,8 +115,8 @@ export default async function AdminRecordatoriosPage() {
           {rows.length === 0 ? (
             <Card className="p-6">
               <p className="text-[15px] text-[#86868b]">
-                Todavía no hay avisos. Aparecen aquí cuando a una reserva confirmada le faltan 24 horas, 2 horas o 30
-                minutos.
+                Todavía no hay avisos. Aparecen aquí cuando se confirma o cancela una reserva, y cuando le faltan 24
+                horas o 2 horas.
               </p>
             </Card>
           ) : (
@@ -107,14 +126,15 @@ export default async function AdminRecordatoriosPage() {
                   <Card className="p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[15px] font-medium text-[#f5f5f7]">
-                        {r.to_name ?? "Cliente"} · {maskPhone(r.to_phone)}
+                        {r.to_name ?? "Cliente"} ·{" "}
+                        {r.channel === "email" ? maskEmail(r.to_email) : maskPhone(r.to_phone)}
                       </p>
                       <span className={`rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${STATUS[r.status].tone}`}>
                         {STATUS[r.status].label}
                       </span>
                     </div>
                     <p className="mt-1 text-[13px] text-[#86868b] tabular-nums">
-                      {KIND_LABELS[r.kind]} · programado {formatPanamaDate(r.due_at)} {formatPanamaTime(r.due_at)}
+                      {r.channel === "email" ? "Correo" : "WhatsApp"} · {KIND_LABELS[r.kind]} · programado {formatPanamaDate(r.due_at)} {formatPanamaTime(r.due_at)}
                       {r.attempts > 0 ? ` · ${r.attempts} intento(s)` : ""}
                     </p>
                     <p className="mt-2 text-[14px] leading-[1.45] text-[#f5f5f7]/85">{r.message}</p>
