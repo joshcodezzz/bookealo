@@ -42,6 +42,8 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Destacado (USD 25 por 30 días): la colocación la decide solo `promoteFeatured` (`src/lib/featured.ts`). Un destacado solo sube dentro de una lista que ya coincide con lo que se busca, como máximo uno por cada seis resultados, nunca una ficha informativa, y siempre con la etiqueta «Destacado». No agregar secciones nuevas de anuncios ni ponerlos en la hoja de reserva, «Mis reservas» o los correos.
 - `featured_until` solo lo cambian `settle_plan_payment` (pago verificado) y `admin_set_featured` (super admin). El precio lo fija `start_plan_payment`.
 - Correos (Resend): la base agenda los avisos en `booking_reminders` y Supabase llama a `/api/reminders/send` con la clave de Vault. Para cambiar el dominio, actualiza el secreto `reminders_endpoint` en Vault.
+- Aviso al dueño: en cuanto entra una reserva o solicitud (que no sea manual), `queue_booking_emails` agenda un correo y un WhatsApp al teléfono del negocio, y los envía al instante. El WhatsApp solo sale si están `WHATSAPP_*` y la plantilla `WHATSAPP_OWNER_TEMPLATE` (ver `src/lib/reminders/whatsapp.ts`).
+- Panel en vivo: `LiveBookingAlerts` (en `src/app/panel/layout.tsx`) escucha `bookings` por Realtime. RLS decide qué recibe cada dueño; no agregar a la publicación tablas con datos que el dueño no pueda leer.
 
 ## Negocios reales
 
