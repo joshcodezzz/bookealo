@@ -298,3 +298,18 @@ export async function assignOwnerAction(businessId: string, email: string): Prom
   revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }
+
+/** Destaca un negocio por `days` días (se suman a lo que le quede) o, con 0, le quita el destacado. */
+export async function setFeaturedAction(businessId: string, days: 0 | 30): Promise<AdminActionResult> {
+  if (!(await requireSuperAdmin())) return { ok: false, error: "Solo el administrador puede cambiar esto." };
+  if (days !== 0 && days !== 30) return { ok: false, error: "Días no válidos." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_featured", { p_business: businessId, p_days: days });
+  if (error) return { ok: false, error: translateError(error.message) };
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath(`/negocios/${businessId}`);
+  return { ok: true };
+}
