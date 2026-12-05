@@ -1,8 +1,15 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { buildReminderEmail, missingEmailConfig, sendEmail, type EmailPayload } from "@/lib/reminders/email";
-import { missingWhatsAppConfig, normalizePhone, sendWhatsAppReminder, type ReminderParams } from "@/lib/reminders/whatsapp";
+import { buildReminderEmail, formatWhen, missingEmailConfig, sendEmail, type EmailPayload } from "@/lib/reminders/email";
+import {
+  missingWhatsAppConfig,
+  normalizePhone,
+  ownerTemplate,
+  sendWhatsAppOwnerAlert,
+  sendWhatsAppReminder,
+  type ReminderParams,
+} from "@/lib/reminders/whatsapp";
 import type { Database, ReminderKind } from "@/types/database";
 
 /**
@@ -107,7 +114,13 @@ export async function POST(request: Request) {
         await skip("Aviso vencido");
         continue;
       }
-      if (reminder.kind === "cancelled" ? booking.status !== "cancelled" : booking.status !== "confirmed") {
+      const stillValid =
+        reminder.kind === "cancelled"
+          ? booking.status === "cancelled"
+          : reminder.kind === "new_booking"
+            ? booking.status === "confirmed" || booking.status === "pending"
+            : booking.status === "confirmed";
+      if (!stillValid) {
         await skip("La reserva cambió de estado");
         continue;
       }
@@ -132,7 +145,23 @@ export async function POST(request: Request) {
         await skip("Teléfono inválido");
         continue;
       }
-      result = await sendWhatsAppReminder(phone, (reminder.params ?? {}) as ReminderParams);
+      if (reminder.recipient === "owner") {
+        if (!ownerTemplate()) {
+          await skip("Falta la plantilla de WhatsApp del dueño");
+          continue;
+        }
+        const p = (reminder.params ?? {}) as EmailPayload;
+        const when = formatWhen(p.start);
+        result = await sendWhatsAppOwnerAlert(phone, {
+          business: p.business,
+          customer: p.customer,
+          service: p.service,
+          date: when.date,
+          time: when.time,
+        });
+      } else {
+        result = await sendWhatsAppReminder(phone, (reminder.params ?? {}) as ReminderParams);
+      }
     }
 
     const attempts = reminder.attempts + 1;
