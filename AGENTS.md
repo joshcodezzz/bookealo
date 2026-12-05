@@ -37,6 +37,12 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Teléfono: si un control se ve más chico que 44 px, agrégale la clase `bk-hit` (área táctil invisible). Los campos van a 16 px en pantallas táctiles, o el iPhone hace zoom. Usa `min-h-dvh`, no `min-h-screen`, y respeta `var(--sat)`/`var(--sab)` en lo que va pegado arriba o abajo.
 - No usar marcas, imágenes ni textos de terceros (Apple, X, etc.): de las referencias solo se toma la estructura.
 
+## Destacado y avisos
+
+- Destacado (USD 25 por 30 días): la colocación la decide solo `promoteFeatured` (`src/lib/featured.ts`). Un destacado solo sube dentro de una lista que ya coincide con lo que se busca, como máximo uno por cada seis resultados, nunca una ficha informativa, y siempre con la etiqueta «Destacado». No agregar secciones nuevas de anuncios ni ponerlos en la hoja de reserva, «Mis reservas» o los correos.
+- `featured_until` solo lo cambian `settle_plan_payment` (pago verificado) y `admin_set_featured` (super admin). El precio lo fija `start_plan_payment`.
+- Correos (Resend): la base agenda los avisos en `booking_reminders` y Supabase llama a `/api/reminders/send` con la clave de Vault. Para cambiar el dominio, actualiza el secreto `reminders_endpoint` en Vault.
+
 ## Negocios reales
 
 - Un negocio real que no se ha unido solo puede aparecer como ficha informativa: sin precios ni horarios inventados y sin poder reservar.
