@@ -35,6 +35,8 @@ export type BusinessRow = {
   plan?: string;
   /** Hasta cuándo dura el Pro pagado; null = sin vencimiento */
   plan_expires_at?: string | null;
+  /** Hasta cuándo aparece como Destacado; null = no destacado. Ver src/lib/featured.ts */
+  featured_until?: string | null;
   cancellation_policy: string | null;
   /** Texto de presentación del negocio, revisado por el administrador */
   description?: string | null;
@@ -99,16 +101,21 @@ export type BusinessMediaRow = {
   created_at: string;
 };
 
-export type ReminderKind = "24h" | "2h" | "30m";
+export type ReminderKind = "24h" | "2h" | "30m" | "confirm" | "new_booking" | "cancelled";
+export type ReminderChannel = "whatsapp" | "email";
+export type ReminderRecipient = "customer" | "owner";
 export type ReminderStatus = "queued" | "sent" | "failed" | "skipped";
 
 export type BookingReminderRow = {
   id: string;
   booking_id: string;
   kind: ReminderKind;
+  channel: ReminderChannel;
+  recipient: ReminderRecipient;
   due_at: string;
   to_name: string | null;
   to_phone: string | null;
+  to_email: string | null;
   message: string;
   params: Json;
   status: ReminderStatus;
@@ -157,11 +164,13 @@ export type BookingRow = {
 /** Pago de un negocio a Bookealo (plan Pro). No guarda datos de tarjeta. */
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled" | "expired";
 export type PaymentProvider = "yappy" | "tilopay";
+export type PaymentPurpose = "plan_pro" | "featured";
+
 export type PaymentRow = {
   id: string;
   business_id: string;
   created_by: string;
-  purpose: "plan_pro";
+  purpose: PaymentPurpose;
   provider: PaymentProvider;
   order_id: string;
   amount: number;
@@ -489,8 +498,16 @@ export type Database = {
       };
     };
     Functions: {
+      reminders_cron_secret: {
+        Args: Record<string, never>;
+        Returns: string | null;
+      };
+      admin_set_featured: {
+        Args: { p_business: string; p_days: number };
+        Returns: string | null;
+      };
       start_plan_payment: {
-        Args: { p_provider: PaymentProvider };
+        Args: { p_provider: PaymentProvider; p_purpose?: PaymentPurpose };
         Returns: { payment_id: string; order_id: string; amount: number }[];
       };
       settle_plan_payment: {
