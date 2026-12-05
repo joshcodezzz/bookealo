@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/components/businesses/BusinessServicesSection";
 import { startConversationAction } from "@/actions/chat";
 import { BusinessGallery } from "@/components/businesses/BusinessGallery";
+import { FeaturedSuggestions } from "@/components/businesses/FeaturedSuggestions";
 import { Artwork } from "@/components/ui/Artwork";
 import { Button } from "@/components/ui/Button";
 import { ChatIcon, ChevronLeftIcon, ExternalLinkIcon } from "@/components/ui/Icons";
@@ -340,6 +342,15 @@ export default async function BusinessDetailPage({
       </section>
         </>
       )}
+
+      {/* Destacados parecidos: se cargan aparte para no demorar la página. */}
+      <Suspense fallback={null}>
+        <FeaturedSuggestions
+          currentId={business.id}
+          category={resolveCategory(business.category, business.name, ...amenities)}
+          listedOnly={serviceList.length === 0 && !business.owner_id}
+        />
+      </Suspense>
     </div>
   );
 }
