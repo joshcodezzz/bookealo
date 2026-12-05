@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import type { PaymentPurpose } from "@/types/database";
 
 /** Dirección pública del sitio para los avisos y retornos de los proveedores. */
 export function publicOrigin(request: NextRequest): string {
@@ -17,4 +18,9 @@ export function friendlyDbError(
   )
     return fallback;
   return message;
+}
+
+/** Qué se compra. Cualquier otro valor cae en el Plan Pro; el precio siempre lo fija la base. */
+export function parsePurpose(value: unknown): PaymentPurpose {
+  return value === "featured" ? "featured" : "plan_pro";
 }
