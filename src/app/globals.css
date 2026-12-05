@@ -1200,6 +1200,9 @@ html[data-theme="light"] .bk-key-sheen {
   :where(html[data-theme="light"]) .hover\:border-white\/20 {
     @apply hover:border-black/20;
   }
+  :where(html[data-theme="light"]) .hover\:border-white\/25 {
+    @apply hover:border-black/25;
+  }
   :where(html[data-theme="light"]) .hover\:border-white\/40 {
     @apply hover:border-black/40;
   }
@@ -1214,6 +1217,9 @@ html[data-theme="light"] .bk-key-sheen {
   }
   :where(html[data-theme="light"]) .group-focus-visible\:ring-\[\#2997ff\] {
     @apply group-focus-visible:ring-[#0066cc];
+  }
+  :where(html[data-theme="light"]) .ring-white\/15 {
+    @apply ring-black/15;
   }
   :where(html[data-theme="light"]) .text-\[\#0a2e18\] {
     @apply text-[#ffffff];
