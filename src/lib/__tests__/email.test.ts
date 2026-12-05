@@ -98,4 +98,13 @@ describe("puntuación del dueño", () => {
     expect(email.text).not.toContain("m..");
     expect(email.text).toContain("Ese horario quedó libre otra vez.");
   });
+
+  it("cuando llega como solicitud, le pide al dueño que la responda", () => {
+    const email = buildReminderEmail("new_booking", "owner", { ...payload, pending: true }, "https://bookealo.test");
+    expect(email.subject).toMatch(/^Solicitud nueva: Corte clásico/);
+    expect(email.html).toContain("Tienes una solicitud nueva");
+    expect(email.html).toContain("María González quiere reservar Corte clásico");
+    expect(email.html).toContain("Responder solicitud");
+    expect(email.html).toContain("https://bookealo.test/panel");
+  });
 });
