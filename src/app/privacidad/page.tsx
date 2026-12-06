@@ -4,6 +4,7 @@ import { LegalPage, type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Privacidad",
+  alternates: { canonical: "/privacidad" },
   description: "Qué datos guarda Bookealo, para qué los usa y quién puede verlos.",
 };
 
@@ -76,7 +77,7 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Tu nombre y teléfono puedes corregirlos tú mismo desde <Link href="/perfil">Mi perfil</Link>. Para
-          eliminar tu cuenta o ejercer otro derecho, escribe al equipo de Bookealo.
+          eliminar tu cuenta o ejercer otro derecho, escribe al equipo de Bookealo desde <Link href="/contacto">Contacto</Link>.
         </p>
       </>
     ),
