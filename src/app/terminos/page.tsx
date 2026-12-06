@@ -4,6 +4,7 @@ import { LegalPage, type LegalSection } from "@/components/legal/LegalPage";
 
 export const metadata: Metadata = {
   title: "Términos de uso",
+  alternates: { canonical: "/terminos" },
   description: "Condiciones para usar Bookealo, la plataforma de reservas en Panamá.",
 };
 
