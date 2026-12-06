@@ -19,6 +19,8 @@ export type PublicCatalog = {
     owner_id: string | null;
     /** Hasta cuándo está destacado (pagó Destacado); null si no */
     featured_until: string | null;
+    /** Fecha de publicación (sitemap) */
+    created_at: string | null;
   }[];
   /** Precio mínimo y número de servicios activos por negocio */
   prices: { businessId: string; min: number; count: number }[];
@@ -40,7 +42,7 @@ async function loadPublicCatalog(): Promise<PublicCatalog> {
 
   const { data: businesses, error } = await supabase
     .from("businesses")
-    .select("id, name, zone, cover_image_url, amenities, category, owner_id, featured_until")
+    .select("id, name, zone, cover_image_url, amenities, category, owner_id, featured_until, created_at")
     .eq("is_active", true)
     .order("created_at", { ascending: true });
 
@@ -57,6 +59,7 @@ async function loadPublicCatalog(): Promise<PublicCatalog> {
     category: b.category ?? null,
     owner_id: b.owner_id ?? null,
     featured_until: b.featured_until ?? null,
+    created_at: b.created_at ?? null,
   }));
   if (list.length === 0)
     return {
@@ -117,7 +120,7 @@ async function loadPublicCatalog(): Promise<PublicCatalog> {
  */
 export const getPublicCatalog = unstable_cache(
   loadPublicCatalog,
-  ["public-catalog-v2"],
+  ["public-catalog-v3"],
   {
     revalidate: CATALOG_SECONDS,
     tags: ["catalog"],
