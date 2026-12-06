@@ -6,6 +6,7 @@ import {
 } from "@/components/layout/AppShell";
 import { getAuthContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_URL } from "@/lib/site";
 import type { ProfileRow } from "@/types/database";
 import "./globals.css";
 
@@ -17,12 +18,22 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "Bookealo",
-    template: "%s · Bookealo",
+    default: `${SITE_NAME}: reservas en línea en Panamá`,
+    template: `%s · ${SITE_NAME}`,
   },
-  description:
-    "Reserva canchas, barberías, spas y más servicios por horario en Panamá, sin llamar.",
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  // La imagen la genera src/app/opengraph-image.tsx para todas las páginas.
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "es_PA",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
