@@ -9,15 +9,18 @@ export function LegalPage({
   subtitle,
   updated,
   sections,
+  eyebrow = "Legal",
 }: {
   title: string;
   subtitle: string;
   updated: string;
   sections: LegalSection[];
+  /** Texto sobre el título; las páginas legales usan "Legal". */
+  eyebrow?: string;
 }) {
   return (
     <div className="mx-auto max-w-[720px]">
-      <PageHeader eyebrow="Legal" title={title} subtitle={subtitle} />
+      <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
       <p className="-mt-6 mb-10 text-[13px] text-[#86868b]">Última actualización: {updated}</p>
       <div className="space-y-9">
         {sections.map((section, index) => (
