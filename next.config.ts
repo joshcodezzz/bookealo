@@ -16,8 +16,26 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Direcciones en inglés que los agentes buscan para verificar el negocio: muestran la misma página.
+  async rewrites() {
+    return [
+      { source: "/about", destination: "/acerca" },
+      { source: "/contact", destination: "/contacto" },
+      { source: "/privacy", destination: "/privacidad" },
+      { source: "/terms", destination: "/terminos" },
+      // Instrucciones para agentes (formato llmstxt.org).
+      { source: "/llms.txt", destination: "/api/agent/llms" },
+    ];
+  },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Las páginas públicas responden HTML o Markdown según Accept (ver src/proxy.ts).
+    const varyAccept = [{ key: "Vary", value: "Accept" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      ...["/", "/acerca", "/contacto", "/privacidad", "/terminos", "/publicar", "/about", "/contact", "/privacy", "/terms", "/negocios/:id"].map(
+        (source) => ({ source, headers: varyAccept }),
+      ),
+    ];
   },
   turbopack: {
     rules: {

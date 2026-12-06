@@ -45,6 +45,13 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Aviso al dueño: en cuanto entra una reserva o solicitud (que no sea manual), `queue_booking_emails` agenda un correo y un WhatsApp al teléfono del negocio, y los envía al instante. El WhatsApp solo sale si están `WHATSAPP_*` y la plantilla `WHATSAPP_OWNER_TEMPLATE` (ver `src/lib/reminders/whatsapp.ts`).
 - Panel en vivo: `LiveBookingAlerts` (en `src/app/panel/layout.tsx`) escucha `bookings` por Realtime. RLS decide qué recibe cada dueño; no agregar a la publicación tablas con datos que el dueño no pueda leer.
 
+## Agentes y buscadores
+
+- Una sola fuente de datos públicos: `src/lib/site.ts` (dirección, nombre, contacto). Al comprar dominio, define `NEXT_PUBLIC_SITE_URL`; el correo público se cambia con `NEXT_PUBLIC_CONTACT_EMAIL` y el teléfono se agrega con `NEXT_PUBLIC_CONTACT_PHONE`.
+- Markdown para agentes: con `Accept: text/markdown`, `src/proxy.ts` reescribe a `/api/agent/markdown` (contenido en `src/lib/agent/markdown.ts`). Una página pública nueva va en `MARKDOWN_PAGES` y en el sitemap (`src/lib/agent/sitemap.ts`); una pantalla con sesión, en `HTML_ONLY_PREFIXES`. Una ruta que no existe responde 404 en Markdown.
+- El Markdown, `llms.txt` y el JSON-LD (`src/lib/agent/jsonld.ts`) solo llevan datos públicos y reales: nunca clientes, nunca precios ni horarios de fichas informativas.
+- `/about`, `/contact`, `/privacy` y `/terms` son reescrituras (`next.config.ts`) de las páginas en español.
+
 ## Negocios reales
 
 - Un negocio real que no se ha unido solo puede aparecer como ficha informativa: sin precios ni horarios inventados y sin poder reservar.
