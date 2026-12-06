@@ -297,8 +297,10 @@ export function AppShell({
             : [{ href: "/publicar", label: "Publica tu negocio" }],
     },
     {
-      title: "Legal",
+      title: "Bookealo",
       links: [
+        { href: "/acerca", label: "Qué es Bookealo" },
+        { href: "/contacto", label: "Contacto" },
         { href: "/terminos", label: "Términos de uso" },
         { href: "/privacidad", label: "Privacidad" },
       ],
