@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { NavGlyph } from "@/components/layout/NavGlyph";
+import { useRoutePath } from "@/lib/client/route";
 import { useSession } from "@/lib/client/session";
 import { isActive, navFor } from "@/lib/nav";
 
 /** Barra inferior del teléfono, solo para quien tiene cuenta: es quien va y viene entre pantallas. */
 export function TabBar() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const { session } = useSession();
   if (!session || pathname === "/login" || pathname === "/registro") return null;
   return (

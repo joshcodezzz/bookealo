@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logoutAction } from "@/actions/auth";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { useRoutePath } from "@/lib/client/route";
 import { useSession } from "@/lib/client/session";
 import { HOME_BY_ROLE, isActive, navFor } from "@/lib/nav";
 
@@ -18,7 +18,7 @@ function initials(name: string): string {
 const OVER_SKY = new Set(["/", "/login", "/registro"]);
 
 export function Header() {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const { session } = useSession();
   const overSky = OVER_SKY.has(pathname);
   const [passed, setPassed] = useState(false);

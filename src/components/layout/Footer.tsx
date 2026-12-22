@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
+import { useRoutePath } from "@/lib/client/route";
 import { useSession } from "@/lib/client/session";
 import { HOME_BY_ROLE } from "@/lib/nav";
 
 const LINK = "inline-flex min-h-[40px] items-center underline-offset-[0.3em] hover:underline min-[900px]:min-h-0 min-[900px]:py-[5px]";
 
 export function Footer({ year }: { year: number }) {
-  const pathname = usePathname();
+  const pathname = useRoutePath();
   const { session } = useSession();
   if (pathname === "/login" || pathname === "/registro") return null;
 

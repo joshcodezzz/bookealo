@@ -45,6 +45,7 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 ## Velocidad
 
 - Las páginas públicas son estáticas y salen de la red de entrega. **No leer cookies, cabeceras ni la hora en su código de servidor** (tampoco en `src/app/layout.tsx`): una sola lectura las vuelve dinámicas y se pierde todo. Compruébalo en la tabla de `next build`: `/`, `/buscar`, `/categoria/*` y `/negocios/*` deben salir con ○ o ●.
+- En el marco común (cabecera, ancho, pie, barra inferior) usa `useRoutePath()`, nunca `usePathname()`: Vercel rehace la portada como «/index» y el marco saldría con las clases de otra página. Solo se ve en Vercel y un minuto después de publicar.
 - La hora, el modo y los colores del cielo los pone `src/lib/boot-script.ts` antes de pintar. La sesión se lee en el navegador con `useSession()` y solo para mostrar cosas; los permisos se comprueban siempre en el servidor.
 - Un solo catálogo: `getCatalog()` hace una consulta (`get_public_catalog`), guardada 60 s con la etiqueta `catalog`. Las horas libres se calculan en el navegador con `src/lib/slots.ts`; el servidor las repite antes de guardar y hay una prueba que compara las dos cuentas.
 - Si cambias algo público (negocios, servicios, horarios), llama a `refreshCatalog()`; después de una reserva, a `markCatalogStale()`. No uses `revalidatePath("/")`.
