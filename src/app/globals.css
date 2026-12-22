@@ -1,0 +1,662 @@
+@import "tailwindcss";
+
+/*
+ * Bookealo se viste con la hora de Panamá: de día la página es papel claro y tinta marina; de noche,
+ * el azul profundo del cielo sobre la bahía. Los dos modos comparten los mismos nombres de color.
+ */
+:root {
+  --ground: #070b1c;
+  --panel: #0d1329;
+  --raised: #161d3a;
+  --raised2: #202949;
+  --ink: #f4f6ff;
+  --sub: #a7b0cf;
+  --line: rgb(208 220 255 / 0.14);
+  --line2: rgb(208 220 255 / 0.3);
+  --accent: #f4f6ff;
+  --accent2: #dbe2fb;
+  --onaccent: #070b1c;
+  --link: #a3bcff;
+  --good: #5fd6a2;
+  --warn: #ffc068;
+  --bad: #ff9a91;
+  --violet: #c4aaff;
+  --info: #86d3f5;
+  --veil: rgb(4 7 20 / 0.72);
+
+  /* Movimiento: entrar o salir con ease-out, sin rebote */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring-smooth: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-quick: 180ms;
+  --dur-normal: 280ms;
+
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --header: 60px;
+  /* Alto de la barra inferior: solo existe en el teléfono de quien tiene cuenta */
+  --tabbar: 0px;
+
+  /* Cielo de la hora actual; el guion de layout.tsx los cambia antes de pintar */
+  --sky-z: #0a1238;
+  --sky-m: #1f2356;
+  --sky-l: #4c306c;
+  --sky-h: #8a4c80;
+
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --ground: #f6f9fc;
+  --panel: #ffffff;
+  --raised: #e9eff7;
+  --raised2: #dbe4f0;
+  --ink: #0a1330;
+  --sub: #50607f;
+  --line: rgb(10 19 48 / 0.13);
+  --line2: rgb(10 19 48 / 0.3);
+  --accent: #0a1330;
+  --accent2: #1d2a55;
+  --onaccent: #ffffff;
+  --link: #1f4fb8;
+  --good: #0b7347;
+  --warn: #945000;
+  --bad: #b9271c;
+  --violet: #6440b8;
+  --info: #0a678f;
+  --veil: rgb(10 19 48 / 0.42);
+
+  color-scheme: light;
+}
+
+@media (max-width: 899px) {
+  html[data-member] {
+    --tabbar: calc(64px + var(--sab));
+  }
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-raised2: var(--raised2);
+  --color-ink: var(--ink);
+  --color-sub: var(--sub);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent2);
+  --color-onaccent: var(--onaccent);
+  --color-link: var(--link);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-violet: var(--violet);
+  --color-info: var(--info);
+  --color-veil: var(--veil);
+  --font-sans: var(--font-bk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ease-bk: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  background: var(--ground);
+  scroll-padding-top: calc(var(--header) + var(--sat) + 16px);
+  /* iOS no agranda el texto por su cuenta al girar el teléfono */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-bk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button,
+summary,
+select,
+[role="button"] {
+  cursor: pointer;
+}
+
+a,
+button,
+[role="button"],
+label,
+summary,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* En pantallas táctiles los campos usan 16px: con menos, el iPhone hace zoom al tocarlos. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+}
+
+/* ───────── Tipografía ───────── */
+/* Mientras baja la letra, los titulares usan Arial estirada a su mismo ancho: así nada salta al cambiar. */
+@font-face {
+  font-family: "bk-display-fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica-Bold"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  size-adjust: 109.8%;
+}
+
+@layer components {
+  /* Titulares: la misma letra, ensanchada */
+  .display {
+    font-family: var(--font-bk-only), "bk-display-fallback", Arial, sans-serif;
+    font-stretch: 125%;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .wide {
+    font-stretch: 112%;
+    letter-spacing: -0.015em;
+  }
+
+  /* Cifras. Las tabulares de esta letra llevan el cero tachado, así que se usan las normales. */
+  .num {
+    font-variant-numeric: normal;
+    font-feature-settings: "liga" 0;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: max(20px, env(safe-area-inset-left, 0px));
+  }
+
+  .bk-hit {
+    position: relative;
+  }
+}
+
+@media (min-width: 900px) {
+  .wrap {
+    padding-inline: 40px;
+  }
+}
+
+@layer components {
+/* Área táctil de 44px alrededor de controles pequeños, sin cambiar cómo se ven. */
+.bk-hit::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* El guion de layout.tsx marca <html data-member> si hay cookie de sesión. */
+.member-only,
+html[data-member] .guest-only {
+  display: none;
+}
+
+html[data-member] .member-only {
+  display: block;
+}
+
+/* Cielo de reserva: los colores de esta hora, con el horizonte a la misma altura que en el dibujo */
+.sky-base {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(to top, color-mix(in oklab, var(--sky-z) 70%, black), color-mix(in oklab, var(--sky-l) 70%, var(--sky-z)) 90%, var(--sky-h)) bottom / 100% 20.5% no-repeat,
+    linear-gradient(to bottom, var(--sky-z), var(--sky-m) 50%, var(--sky-l) 84%, var(--sky-h)) top / 100% 80% no-repeat,
+    var(--sky-m);
+}
+
+/* Sombra suave detrás del texto de la portada: a mediodía el cielo es claro y el texto es blanco */
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, rgb(6 14 52 / 0.42) 0%, rgb(6 14 52 / 0.24) 42%, transparent 68%),
+    linear-gradient(to bottom, transparent 68%, rgb(5 12 46 / 0.42) 82%, rgb(5 12 46 / 0.74) 100%);
+}
+
+/* La luna del logo: sobre papel claro la parte iluminada necesita más color para no perderse */
+.wm-shade {
+  fill: #8ea3e8;
+}
+.wm-lit {
+  fill: #e9eeff;
+}
+html[data-theme="light"] :is(.text-ink, footer) .wm-shade {
+  fill: #7188df;
+}
+html[data-theme="light"] :is(.text-ink, footer) .wm-lit {
+  fill: #c3cff9;
+}
+
+/* Letra sobre el cielo: de noche la separa de las ventanas encendidas; de día no se nota */
+.on-sky {
+  text-shadow: 0 0 2px rgb(5 12 46 / 0.35), 0 1px 14px rgb(5 12 46 / 0.55);
+}
+
+/* Control deslizante con el relleno del color de la tinta */
+.range {
+  height: 32px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--ink) var(--fill, 50%), var(--raised2) var(--fill, 50%));
+}
+
+.range::-moz-range-track {
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--ink) var(--fill, 50%), var(--raised2) var(--fill, 50%));
+}
+
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 7px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 7px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+/* ───────── Controles ───────── */
+.bk-tx {
+  transition:
+    transform var(--dur-quick) var(--ease),
+    background-color var(--dur-normal) var(--ease),
+    color var(--dur-normal) var(--ease),
+    border-color var(--dur-normal) var(--ease),
+    opacity var(--dur-normal) var(--ease);
+  user-select: none;
+}
+
+.bk-tx:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+.bk-cta,
+.bk-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--onaccent);
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    transform var(--dur-quick) var(--ease),
+    background-color var(--dur-normal) var(--ease),
+    color var(--dur-normal) var(--ease),
+    border-color var(--dur-normal) var(--ease);
+}
+
+.bk-pill {
+  min-height: 48px;
+  padding: 10px 22px;
+  font-size: 16px;
+}
+
+.bk-cta:hover,
+.bk-pill:hover {
+  background: var(--accent2);
+  border-color: var(--accent2);
+}
+
+.bk-cta:active,
+.bk-pill:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+.bk-pill-outline {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line2);
+}
+
+.bk-pill-outline:hover {
+  background: var(--raised);
+  border-color: var(--line2);
+}
+
+.bk-link,
+.bk-ul {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--dur-normal) var(--ease);
+}
+
+.bk-link:hover,
+.bk-ul:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Barra superior y pestañas: el fondo de la página, apenas translúcido */
+.bk-glass,
+.bk-glass-nav {
+  background: color-mix(in oklab, var(--ground) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+.bk-glass {
+  border: 1px solid var(--line);
+}
+
+.bk-mglass {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.bk-mpanel {
+  min-width: 0;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+
+.search-field::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Tres puntos que respiran mientras responde la IA */
+.thinking::after {
+  content: "…";
+  animation: bk-fade 700ms ease-in-out infinite alternate;
+}
+
+/* ───────── Entradas ───────── */
+@keyframes bk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.bk-rise {
+  animation: bk-rise 360ms var(--ease) backwards;
+}
+
+@keyframes bk-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bk-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes bk-sheet-side {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes bk-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes bk-step {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.bk-backdrop {
+  animation: bk-fade 200ms ease-out backwards;
+}
+
+.bk-sheet-panel {
+  animation: bk-sheet-up 380ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+@media (min-width: 900px) {
+  .bk-sheet-panel {
+    animation-name: bk-sheet-side;
+  }
+}
+
+.bk-pop {
+  animation: bk-pop 200ms var(--ease) backwards;
+}
+
+.bk-step {
+  animation: bk-step 240ms var(--ease) backwards;
+}
+
+.bk-fade {
+  animation: bk-fade 220ms ease-out backwards;
+}
+
+/* Hoja de reserva: sube desde abajo en el teléfono y entra por la derecha en pantallas anchas */
+.bk-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.bk-dialog::backdrop {
+  background: var(--veil);
+  animation: bk-fade 180ms ease-out;
+}
+
+.bk-dialog-panel {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  max-height: calc(100dvh - var(--sat) - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px 22px 0 0;
+  animation: bk-sheet-up 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (min-width: 760px) {
+  .bk-dialog-panel {
+    inset: 0 0 0 auto;
+    width: 480px;
+    max-height: none;
+    border-radius: 0;
+    animation-name: bk-sheet-side;
+  }
+}
+
+.bk-dialog[data-closing] {
+  opacity: 0;
+  transition: opacity 170ms ease-out;
+}
+
+.bk-dialog[data-closing] .bk-dialog-panel {
+  transform: translateY(24px);
+  transition: transform 180ms ease-in;
+}
+
+@media (min-width: 760px) {
+  .bk-dialog[data-closing] .bk-dialog-panel {
+    transform: translateX(24px);
+  }
+}
+
+/* Panel en vivo: el aviso de reserva nueva baja 8px y aparece; el punto late dos veces */
+@keyframes bk-live-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes bk-live-dot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--good) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+.bk-live-alert {
+  animation: bk-live-in 240ms var(--ease) backwards;
+}
+
+.bk-live-dot {
+  animation: bk-live-dot 900ms ease-out 2 backwards;
+}
+
+/* Al cambiar de modo, los colores pasan con suavidad */
+html.bk-theme-anim,
+html.bk-theme-anim *,
+html.bk-theme-anim *::before,
+html.bk-theme-anim *::after {
+  transition:
+    background-color 350ms ease,
+    border-color 350ms ease,
+    color 350ms ease,
+    fill 350ms ease !important;
+}
+}
+
+/* ───────── Paso de una página a otra ───────── */
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(root) {
+  animation: 120ms ease-out both bk-vt-out;
+}
+
+::view-transition-new(root) {
+  animation: 240ms 60ms ease-out both bk-fade;
+}
+
+@keyframes bk-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ───────── Preferencias ───────── */
+@media (prefers-reduced-transparency: reduce) {
+  .bk-glass,
+  .bk-glass-nav {
+    background: var(--ground) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Movimiento reducido: nada se desplaza ni escala, pero los cambios de estado siguen viéndose. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, opacity, box-shadow !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--sub);
+    --line2: var(--ink);
+  }
+
+  :focus-visible {
+    outline-width: 3px;
+  }
+}
