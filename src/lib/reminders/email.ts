@@ -35,6 +35,11 @@ export function missingEmailConfig(): string[] {
   return ["RESEND_API_KEY", "EMAIL_FROM"].filter((name) => !process.env[name]);
 }
 
+/** ¿Los correos salen de verdad? Las páginas públicas solo los prometen si es así. */
+export function emailsReady(): boolean {
+  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) && missingEmailConfig().length === 0;
+}
+
 export function appOrigin(): string {
   return process.env.APP_URL?.trim().replace(/\/+$/, "") || DEFAULT_ORIGIN;
 }

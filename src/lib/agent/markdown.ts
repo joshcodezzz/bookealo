@@ -11,6 +11,7 @@
 import { CATEGORIES, CATEGORY_ORDER, type BusinessCategory } from "@/lib/categories";
 import { PRO_PRICE_USD } from "@/lib/plans";
 import { FEATURED_PRICE_USD, FEATURED_DAYS } from "@/lib/featured";
+import { emailsReady } from "@/lib/reminders/email";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
@@ -173,7 +174,7 @@ export function homeMarkdown(listings: HomeListing[]): string {
     "",
     `> ${SITE_DESCRIPTION}`,
     "",
-    `${SITE_NAME} es un marketplace donde las personas reservan servicios por horario con negocios de Panamá: eligen el servicio, ven los horarios libres y reservan sin llamar. Los negocios reciben la reserva al instante en su panel y por correo.`,
+    `${SITE_NAME} es un marketplace donde las personas reservan servicios por horario con negocios de Panamá: eligen el servicio, ven los horarios libres y reservan sin llamar. Los negocios reciben la reserva al instante en su panel${emailsReady() ? " y por correo" : ""}.`,
     "",
     "## Categorías",
     "",
@@ -266,7 +267,7 @@ export function aboutMarkdown(): string {
     "## Para clientes",
     "",
     "- Buscas por categoría o por lo que necesitas, ves los horarios libres y reservas sin llamar.",
-    "- Recibes la confirmación por correo y puedes ver o cancelar tus reservas en «Mis reservas».",
+    `- ${emailsReady() ? "Recibes la confirmación por correo y puedes" : "Con una cuenta puedes"} ver o cancelar tus reservas en «Mis reservas».`,
     "- Reservar es gratis.",
     "",
     "## Para negocios",

@@ -6,6 +6,7 @@ import { CalendarIcon, ClockIcon, UsersIcon } from "@/components/ui/Icons";
 import { QUALITY_RULES } from "@/lib/applications";
 import { FEATURED_PRICE_USD } from "@/lib/featured";
 import { PRO_PRICE_USD } from "@/lib/plans";
+import { emailsReady } from "@/lib/reminders/email";
 
 export const metadata: Metadata = {
   title: "Publica tu negocio",
@@ -27,7 +28,7 @@ const BENEFITS: { icon: ReactNode; lead: string; rest: string }[] = [
     rest: "Lo que cobras es tuyo completo.",
   },
   { icon: <ClockIcon className={`${ICON} text-[#2997ff]`} strokeWidth={1.4} />, lead: "Reservan solos.", rest: "Ven tu precio y tus horas libres, sin preguntarte «¿cuánto cobras?»." },
-  { icon: <CalendarIcon className={`${ICON} text-[#ff9f0a]`} strokeWidth={1.4} />, lead: "Te enteras al momento.", rest: "Cada reserva llega a tu panel y a tu correo." },
+  { icon: <CalendarIcon className={`${ICON} text-[#ff9f0a]`} strokeWidth={1.4} />, lead: "Te enteras al momento.", rest: emailsReady() ? "Cada reserva llega a tu panel y a tu correo." : "Cada reserva aparece sola en tu panel, con sonido." },
   { icon: <UsersIcon className={`${ICON} text-[#2997ff]`} strokeWidth={1.4} />, lead: "Tu propio enlace.", rest: "Ponlo en Instagram o WhatsApp y que reserven desde ahí." },
 ];
 

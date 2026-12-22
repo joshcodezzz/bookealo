@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/legal/LegalPage";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured";
 import { PRO_DAYS, PRO_PRICE_USD } from "@/lib/plans";
+import { emailsReady } from "@/lib/reminders/email";
 
 export const metadata: Metadata = {
   title: "Qué es Bookealo",
@@ -50,7 +51,7 @@ const sections: LegalSection[] = [
             una persona la revisa a mano.
           </li>
           <li>El panel muestra las reservas en vivo, los horarios, los clientes y las métricas.</li>
-          <li>Cada reserva nueva le llega al dueño al instante, en el panel y por correo.</li>
+          <li>Cada reserva nueva le llega al dueño al instante, en su panel{emailsReady() ? " y por correo" : ""}.</li>
         </ul>
         <p>
           Lo opcional se paga aparte. Plan Pro: ${PRO_PRICE_USD} por {PRO_DAYS} días, con métricas completas. Destacado: $
