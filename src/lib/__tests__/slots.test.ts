@@ -48,7 +48,7 @@ describe("horas libres en el navegador", () => {
 
 describe("horas en español de Panamá", () => {
   it("escribe horas, días y duraciones", () => {
-    const plain = (text: string) => text.replace(/ /g, " ");
+    const plain = (text: string) => text.replace(/\u00a0/g, " ");
     expect(plain(formatMinute(0))).toBe("12:00 a. m.");
     expect(plain(formatMinute(765))).toBe("12:45 p. m.");
     expect(plain(formatDuration(90))).toBe("1 h 30 min");

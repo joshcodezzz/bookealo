@@ -64,16 +64,23 @@ export default async function BusinessPage({ params }: PageProps<"/negocios/[id]
       {business.demo || business.listedOnly ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(businessJsonLd(business)) }} />}
       <BackLink />
 
-      {/* En el teléfono la próxima hora libre va justo debajo del nombre, antes que la descripción. */}
-      <header className="bk-rise mt-6 flex flex-col min-[900px]:mt-9" style={{ animationDelay: "80ms" }}>
-        <p className="text-[16px] font-medium text-[#86868b] min-[900px]:text-[18px]">
-          {CATEGORIES[business.category].label} en {business.zone ?? "Panamá"}
-        </p>
-        <h1 className="mt-2 max-w-[860px] text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-[#f5f5f7] min-[900px]:text-[72px]">{business.name}</h1>
+      {/* En el teléfono, la primera pantalla es el nombre, la próxima hora libre y la foto; el texto viene después. */}
+      <div className="mt-6 flex flex-col min-[900px]:mt-9">
+        <header className="bk-rise" style={{ animationDelay: "80ms" }}>
+          <p className="text-[16px] font-medium text-[#86868b] min-[900px]:text-[18px]">
+            {CATEGORIES[business.category].label} en {business.zone ?? "Panamá"}
+          </p>
+          <h1 className="mt-2 max-w-[860px] text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-[#f5f5f7] min-[900px]:text-[72px]">{business.name}</h1>
+        </header>
 
         {business.services.length > 0 && <NextOpeningCard catalog={catalog} business={business} className="mt-6 min-[900px]:order-2 min-[900px]:mt-9" />}
 
-        <div className="mt-6 max-w-[760px] min-[900px]:order-1 min-[900px]:mt-5">
+        <div className="group relative isolate mt-6 h-[240px] overflow-hidden rounded-[24px] min-[640px]:h-[340px] min-[900px]:order-3 min-[900px]:mt-14 min-[900px]:h-[400px]">
+          <Artwork src={business.cover} alt={`Portada de ${business.name}`} category={business.category} size="cover" priority />
+          {business.owned && <MessageButton businessId={business.id} />}
+        </div>
+
+        <div className="mt-7 max-w-[760px] min-[900px]:order-1 min-[900px]:mt-5">
           {business.demo && <p className="mb-4 rounded-[16px] bg-[#1d1d1f] px-5 py-3.5 text-[15px] leading-[1.45] text-[#f5f5f7]/85">Negocio de demostración: es ficticio. Puedes probar la reserva completa y nadie va a llegar.</p>}
           {business.description && <p className="whitespace-pre-line text-[17px] leading-[1.5] text-[#f5f5f7]/85 min-[900px]:text-[19px]">{business.description}</p>}
           {business.amenities.length > 0 && <p className="mt-4 text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]">{business.amenities.join(", ")}.</p>}
@@ -94,11 +101,6 @@ export default async function BusinessPage({ params }: PageProps<"/negocios/[id]
             </div>
           )}
         </div>
-      </header>
-
-      <div className="group relative isolate mt-10 h-[240px] overflow-hidden rounded-[24px] min-[640px]:h-[340px] min-[900px]:mt-14 min-[900px]:h-[400px]">
-        <Artwork src={business.cover} alt={`Portada de ${business.name}`} category={business.category} size="cover" />
-        {business.owned && <MessageButton businessId={business.id} />}
       </div>
 
       {media.length > 0 && (

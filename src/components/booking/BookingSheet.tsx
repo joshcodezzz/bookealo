@@ -94,7 +94,7 @@ export function BookingSheet({ target }: { target: BookingTarget }) {
     if (!result) return setError("No hay conexión. Revisa tu internet e inténtalo otra vez; no se reservó nada.");
     if (!result.ok) {
       if (result.code === "UNAUTHENTICATED") return router.push(`/login?next=${encodeURIComponent(pathname)}`);
-      setError(result.error);
+      setError(result.code === "SLOT_TAKEN" ? "Esa hora se acaba de ocupar. Elige otra." : result.error);
       if (result.code === "SLOT_TAKEN") {
         // Alguien la tomó primero: se tapa esa hora y se muestran las demás del mismo día.
         markBusy([service.id, epochOf(slot.date, slot.minute), epochOf(slot.date, slot.end)]);
@@ -116,6 +116,11 @@ export function BookingSheet({ target }: { target: BookingTarget }) {
   };
 
   const facts = serviceFacts(business, service);
+  const alert = error && (
+    <p role="alert" className="rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[15px] font-medium text-[#ff6961]">
+      {error}
+    </p>
+  );
 
   if (done) {
     const when = `${dayPhrase(done.slot.date, today)} a las ${formatMinute(done.slot.minute)}`;
@@ -209,6 +214,9 @@ export function BookingSheet({ target }: { target: BookingTarget }) {
           )}
         </div>
 
+        {/* Si la hora se ocupó, el aviso va antes de las que quedan. */}
+        {!slot && alert}
+
         {picking && (
           <div className="bk-step space-y-4">
             <DayStrip
@@ -275,11 +283,7 @@ export function BookingSheet({ target }: { target: BookingTarget }) {
           )
         ) : null}
 
-        {error && (
-          <p role="alert" className="rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[15px] font-medium text-[#ff6961]">
-            {error}
-          </p>
-        )}
+        {slot && alert}
 
         {!isStaff && slot && (
           <>

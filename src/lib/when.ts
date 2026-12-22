@@ -5,7 +5,7 @@ import { DAY_NAMES_FULL, DAY_NAMES_SHORT, addDaysToDateString, getPanamaDayOfWee
  * exactamente lo mismo en el servidor y en el navegador. Panamá es UTC-5 todo el año.
  */
 const OFFSET_S = 5 * 3600;
-const NBSP = " ";
+const NBSP = "\u00a0";
 
 export type Moment = { date: string; minute: number };
 
