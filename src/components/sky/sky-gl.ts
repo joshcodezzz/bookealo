@@ -130,7 +130,7 @@ export function skyState(minuteRaw: number, aspect: number, narrow: boolean) {
   const cloudShade = mixv(C1, C2, lerp(0.35, 0.12, day), lerp(0.8, 0.98, day));
   return {
     C0, C1, C2, C3, SC,
-    SP: [narrow ? (sunU - from) / span : lerp(1, 0.57, smooth(0, 1, t)), sunY] as [number, number],
+    SP: [narrow ? (sunU - from) / span : lerp(1, 0.8, smooth(0, 1, t)), sunY] as [number, number],
     MP: [narrow ? (moonU - from) / span : lerp(1, 0.66, clamp(moonT)), moonY] as [number, number],
     SV: sunOn,
     MV: night * smooth(0.02, 0.1, moonT) * (1 - smooth(0.9, 0.98, moonT)),
