@@ -26,7 +26,7 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Toda acción del servidor comprueba sesión y rol antes de tocar datos, y valida longitudes de lo que recibe.
 - La IA (búsqueda y sugerencias) nunca recibe nombres, correos, teléfonos ni ids de usuario.
 - El origen de cada reserva (`bookings.source`) lo fija la base de datos; no se puede cambiar desde la app.
-- Nada de tarjetas reales: `/pago-demo` es una demostración y `PAYMENT_DEMO_ENABLED` debe estar apagado antes de lanzar.
+- Nada de tarjetas reales: `/pago-demo` es una demostración y está apagada (`PAYMENT_DEMO_ENABLED = false`, responde 404). No encenderla en producción.
 
 ## Diseño
 
@@ -36,6 +36,35 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Botones y enlaces táctiles de al menos 44 px. Respetar `prefers-reduced-motion`.
 - Teléfono: si un control se ve más chico que 44 px, agrégale la clase `bk-hit` (área táctil invisible). Los campos van a 16 px en pantallas táctiles, o el iPhone hace zoom. Usa `min-h-dvh`, no `min-h-screen`, y respeta `var(--sat)`/`var(--sab)` en lo que va pegado arriba o abajo.
 - No usar marcas, imágenes ni textos de terceros (Apple, X, etc.): de las referencias solo se toma la estructura.
+
+- Texto visible de 14 px o más. Solo bajan de ahí los contadores y las etiquetas de la barra inferior del teléfono (12 px).
+- Verde = hora libre; azul = buscar o reservar. Entrar y crear cuenta van en gris: para reservar no hacen falta.
+- Horas en formato de 12 horas («4:00 p. m.»), fechas como «Martes 22 de diciembre» (nunca `capitalize` sobre una fecha) y precios como «$120». Todo sale de `src/lib/when.ts` y `src/lib/currency.ts`.
+- «Techado / al aire libre» solo se dice en canchas (`serviceFacts`).
+
+## Velocidad
+
+- El layout y las páginas públicas (`/`, `/negocios/[id]`, `/publicar`, `/acerca`…) son estáticas y salen de la red de entrega. No pueden leer cookies, cabeceras ni la hora: si una lo hace, todas dejan de serlo y la primera visita vuelve a esperar al servidor. Compruébalo en `npx next build`: deben salir con `○` o `●`.
+- La sesión se lee en el navegador con `useSession()` (`/api/session`); los permisos se comprueban siempre en el servidor. Las pantallas con cuenta siguen usando `requireRole`.
+- El catálogo público es uno solo (`src/lib/catalog.ts`, guardado 60 segundos). Las horas libres se calculan en el navegador con `src/lib/slots.ts`; hay una prueba que lo compara con la cuenta del servidor, que se repite antes de guardar cada reserva.
+- Después de cambiar algo público (servicios, horarios, negocio) llama a `refreshCatalog()`; después de una reserva, a `markCatalogStale()`.
+- En el marco común usa `useRoutePath()`, no `usePathname()`: al rehacer la portada, Vercel la pide como «/index» y las clases saldrían mal.
+- `src/lib/catalog-bridge.ts` arma el catálogo con las tablas mientras la base no tenga `get_public_catalog` (migración 20261222000000). Al aplicarla se puede borrar.
+
+## Reservar
+
+- Toda hora libre es un `SlotPill`: abre la misma hoja (`openBooking`) con el servicio y la hora elegidos. No agregar pasos ni pantallas intermedias: son dos toques, nombre y teléfono.
+- Quien reserva sin cuenta encuentra su reserva en `/mis-reservas` y `/reserva/<id>`, guardada en su dispositivo. Con la migración 20261222000100 el enlace funciona en cualquier teléfono y permite cancelar.
+- Los negocios de demostración se dicen donde aparecen (portada, página, hoja de reserva) y no van a buscadores ni al sitemap.
+
+## Buscador
+
+- Corre en el navegador (`src/lib/search`): entiende el problema, el día, la hora, la zona y el precio, y devuelve horas libres. Las formas de pedir cada cosa están en `concepts.ts`; al agregar una, súmale una frase a `search.test.ts`.
+- La IA (`/api/ai-search`) solo entra si el motor no entendió (`needsHelp`) y solo puede devolver servicios de la lista. El texto que se ve nunca sale del modelo.
+
+## Portadas
+
+- Quien no ha subido foto lleva un objeto 3D propio según lo que ofrece (`artFor` en `src/lib/art.ts`), sobre el degradado de su categoría (`Artwork`). Los archivos están en `public/renders/<categoría>-<1|2>-{240,480,960}.avif`, con un `.webp` de 480 de respaldo, todos con fondo transparente.
 
 ## Destacado y avisos
 

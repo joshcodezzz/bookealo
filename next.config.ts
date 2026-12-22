@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
     const varyAccept = [{ key: "Vary", value: "Accept" }];
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Objetos 3D de las portadas: nombres fijos, casi nunca cambian.
+      { source: "/renders/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] },
       ...["/", "/acerca", "/contacto", "/privacidad", "/terminos", "/publicar", "/about", "/contact", "/privacy", "/terms", "/negocios/:id"].map(
         (source) => ({ source, headers: varyAccept }),
       ),
