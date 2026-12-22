@@ -13,7 +13,7 @@ export function Steps() {
         Más rápido que preguntar en el grupo
       </h2>
       <ol className="mt-6 grid gap-x-3 gap-y-10 min-[900px]:mt-9 min-[900px]:grid-cols-3">
-        <li>
+        <li className="min-w-0">
           <div aria-hidden="true" className={frame}>
             <p className="rounded-[12px] px-4 py-3.5 text-[16px] ring-1 ring-line2">el aire no enfría, mañana a las 9</p>
             <p className="mt-3.5 flex flex-wrap gap-1.5">
@@ -25,7 +25,7 @@ export function Steps() {
           <h3 className="wide mt-5 text-[20px] font-semibold">1. Dilo como lo dirías por WhatsApp</h3>
           <p className="mt-1.5 max-w-[38ch] text-[16px] text-sub">El buscador entiende el problema, el día y la hora. No tienes que saber cómo se llama el servicio.</p>
         </li>
-        <li>
+        <li className="min-w-0">
           <div aria-hidden="true" className={frame}>
             <div className="flex items-center gap-3.5">
               <span className="h-14 w-14 overflow-hidden rounded-[10px]">
@@ -48,7 +48,7 @@ export function Steps() {
           <h3 className="wide mt-5 text-[20px] font-semibold">2. Toca una hora libre</h3>
           <p className="mt-1.5 max-w-[38ch] text-[16px] text-sub">El precio está a la vista y las horas son las que de verdad quedan. Nadie te dice «déjame ver y te aviso».</p>
         </li>
-        <li>
+        <li className="min-w-0">
           <div aria-hidden="true" className={`${frame} !justify-start overflow-hidden !p-0`}>
             <div className="flex h-[92px] items-end justify-between px-5 pb-3 text-white" style={{ background: skyGradient(540) }}>
               <span className="display num text-[26px]">{formatMinute(540)}</span>

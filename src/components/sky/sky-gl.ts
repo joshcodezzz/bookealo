@@ -152,27 +152,33 @@ export type SkyRenderer = {
   dispose(): void;
 };
 
-/** Prepara el dibujo sobre un lienzo. Devuelve null si el equipo no tiene WebGL. */
-export function createSky(canvas: HTMLCanvasElement, atlas: TexImageSource, options: { maxDpr?: number; preserve?: boolean } = {}): SkyRenderer | null {
+const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 12));
+
+/**
+ * Prepara el dibujo sobre un lienzo. Devuelve null si el equipo no tiene WebGL.
+ *
+ * La primera vez, compilar el dibujo puede tardar 0.3 s en Windows. Con `KHR_parallel_shader_compile`
+ * eso pasa en otro hilo y aquí solo se espera; por eso no se pregunta el resultado antes de tiempo:
+ * preguntarlo trabaría la página.
+ */
+export async function createSky(canvas: HTMLCanvasElement, atlas: TexImageSource, options: { maxDpr?: number; preserve?: boolean } = {}): Promise<SkyRenderer | null> {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: options.preserve ?? false });
   if (!gl) return null;
-  const compile = (type: number, source: string) => {
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const program = gl.createProgram()!;
+  const shaders = ([[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const).map(([type, source]) => {
     const shader = gl.createShader(type)!;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
+    gl.attachShader(program, shader);
     return shader;
-  };
-  const program = gl.createProgram()!;
-  try {
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-  } catch (error) {
-    if (options.preserve) throw error;
+  });
+  gl.linkProgram(program);
+  if (parallel) for (let i = 0; i < 400 && !gl.isContextLost() && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR); i += 1) await pause();
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    if (options.preserve) throw new Error(shaders.map((shader) => gl.getShaderInfoLog(shader)).join("\n") || (gl.getProgramInfoLog(program) ?? "shader"));
     return null;
   }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);

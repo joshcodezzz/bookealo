@@ -87,8 +87,10 @@ export function Sky({ minute = null, className = "" }: SkyProps) {
         loadImage(`/sky/bahia-${size}.avif`).catch(() => loadImage("/sky/bahia-1024.webp")),
       ]);
       if (stopped) return;
-      sky = createSky(element, atlas, { maxDpr: quality });
-      if (!sky) return;
+      const ready = await createSky(element, atlas, { maxDpr: quality });
+      if (!ready) return;
+      if (stopped) return ready.dispose();
+      sky = ready;
       sky.draw(shown, 0);
       element.style.opacity = "1";
       start();

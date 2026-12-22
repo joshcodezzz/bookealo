@@ -27,12 +27,12 @@ export function DayStrip({ days, value, open, onChange }: { days: { date: string
             key={day.date}
             type="button"
             aria-pressed={active}
-            aria-label={`${day.label}${has ? "" : ", sin horas libres"}`}
             onClick={() => onChange(day.date)}
-            className={`bk-tx num flex h-[64px] w-[56px] shrink-0 flex-col items-center justify-center rounded-[12px] text-[14px] ${active ? "bg-ink text-ground" : `bg-raised hover:bg-raised2 ${has ? "" : "opacity-45"}`}`}
+            className={`bk-tx num relative flex h-[64px] w-[56px] shrink-0 flex-col items-center justify-center rounded-[12px] text-[14px] ${active ? "bg-ink text-ground" : has ? "bg-raised hover:bg-raised2" : "text-sub hover:bg-raised"}`}
           >
-            {day.weekday}
+            {`${day.weekday} `}
             <strong className="text-[20px] font-semibold leading-tight">{day.day}</strong>
+            {has ? null : <span className="sr-only">, sin horas libres</span>}
           </button>
         );
       })}
@@ -85,7 +85,7 @@ export function Agenda({ catalog: initial, business: snapshot }: { catalog: Cata
           return (
             <li key={service.id} className="py-5">
               <div className="flex items-baseline justify-between gap-5">
-                <h3 className="wide text-[19px] font-semibold leading-snug">{service.name}</h3>
+                <h2 className="wide text-[19px] font-semibold leading-snug">{service.name}</h2>
                 <p className="num wide shrink-0 text-[19px] font-semibold">{formatUSD(service.price)}</p>
               </div>
               <p className="mt-0.5 text-[15px] text-sub">

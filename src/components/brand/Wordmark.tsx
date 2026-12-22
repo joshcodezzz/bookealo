@@ -1,20 +1,33 @@
+import type { ReactNode } from "react";
+
 /**
  * «Bookealo» con el sol y la luna en las dos oes: de día o de noche, se reserva.
- * El texto real va en el enlace que lo contiene (aria-label); esto es solo el dibujo.
  */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={`display inline-flex items-center whitespace-nowrap ${className}`} style={{ letterSpacing: "-0.045em" }}>
+    <span className={`display inline-flex items-center whitespace-nowrap ${className}`} style={{ letterSpacing: "-0.045em" }}>
       B
-      <svg viewBox="0 0 100 100" className="mx-[0.035em] h-[0.6em] overflow-visible w-[0.6em] translate-y-[0.085em]">
+      <O className="mx-[0.035em]">
         <circle cx="50" cy="50" r="49" fill="#ffb648" />
         <circle cx="50" cy="50" r="49" fill="url(#bk-sun)" />
-      </svg>
-      <svg viewBox="0 0 100 100" className="mr-[0.04em] h-[0.6em] overflow-visible w-[0.6em] translate-y-[0.085em]">
+      </O>
+      <O className="mr-[0.04em]">
         <circle cx="50" cy="50" r="49" className="wm-shade" />
         <path d="M50 1a49 49 0 1 0 0 98 62 62 0 0 1 0-98Z" className="wm-lit" />
-      </svg>
+      </O>
       kealo
+    </span>
+  );
+}
+
+/** El dibujo tapa una «o» de verdad: al copiar, buscar o escuchar el logo se lee «Bookealo». */
+function O({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <span className={`relative inline-block h-[0.6em] w-[0.6em] translate-y-[0.085em] ${className}`}>
+      <span className="absolute inset-0 overflow-hidden text-transparent">o</span>
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="relative block h-full w-full overflow-visible">
+        {children}
+      </svg>
     </span>
   );
 }
