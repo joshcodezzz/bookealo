@@ -31,8 +31,10 @@ export default async function GuestTicketPage({ params }: PageProps<"/reserva/[i
   if (error) throw new Error(error.message);
   if (!data) notFound();
   const booking = data as unknown as GuestBooking;
-  const { name } = booking.business;
+  const { business } = booking;
   const { businesses } = await getCatalog();
-  const cover = businesses.find((b) => b.id === booking.business.id)?.cover ?? artFor(resolveCategory(null, name, booking.service), [name, booking.service]);
-  return <GuestTicket booking={booking} cover={cover} />;
+  const listed = businesses.find((b) => b.id === business.id);
+  const cover = listed?.cover ?? artFor(resolveCategory(null, business.name, booking.service), [business.name, booking.service]);
+  // El catálogo también reconoce las demostraciones cargadas antes de que existiera la columna is_demo.
+  return <GuestTicket booking={{ ...booking, business: { ...business, demo: business.demo || listed?.demo === true } }} cover={cover} />;
 }

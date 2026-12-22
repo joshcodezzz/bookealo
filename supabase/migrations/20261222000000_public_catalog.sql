@@ -5,8 +5,8 @@
 -- negocios activos, sus servicios activos, horarios y horas ocupadas (sin decir de quién son).
 --
 -- No expone nada nuevo: ni ids de dueños, ni nombres, teléfonos o notas de clientes.
--- También marca los negocios de demostración, para que la app lo diga siempre y nadie los confunda
--- con un local real. Solo se cambia desde la base (ningún rol de la app tiene permiso de escritura).
+-- También agrega una marca para los negocios de demostración, para que la app lo diga siempre y nadie los
+-- confunda con un local real. Solo la puede cambiar el admin (así son las políticas de businesses).
 alter table public.businesses add column if not exists is_demo boolean not null default false;
 comment on column public.businesses.is_demo is 'Negocio ficticio de demostración: la app lo etiqueta y avisa al reservar.';
 
