@@ -58,6 +58,11 @@ describe("classifyMarkdownPath", () => {
     expect(classifyMarkdownPath("/paneles")).toEqual({ kind: "not-found" });
   });
 
+  it("una reserva y las imágenes no tienen versión en Markdown", () => {
+    expect(classifyMarkdownPath("/reserva/30a1299b-c5a2-4649-ae45-17a810fb9ef9")).toEqual({ kind: "html" });
+    expect(classifyMarkdownPath("/renders/talents-1-960.webp")).toEqual({ kind: "html" });
+  });
+
   it("solo varían según Accept las páginas con versión en Markdown", () => {
     expect(variesOnAccept("/")).toBe(true);
     expect(variesOnAccept("/negocios/8fe35de6-113d-4742-93bc-33f58f19ae12")).toBe(true);
@@ -77,6 +82,13 @@ describe("contenido en Markdown", () => {
     expect(md).toContain("Barbería \\[Dos\\]");
     expect(md).toContain("ficha informativa, sin reserva en línea)");
     expect(md).toContain(`${SITE_URL}/llms.txt`);
+  });
+
+  it("dice cuáles negocios son ficticios", () => {
+    const md = homeMarkdown([{ id: "a", name: "Brillo", zone: "Obarrio", category: "limpieza", minPrice: 45, bookable: true, demo: true }]);
+    expect(md).toContain("negocio ficticio de demostración, desde USD 45");
+    const own = businessMarkdown({ id: "a", name: "Brillo", zone: "Obarrio", category: "limpieza", description: null, amenities: [], phone: null, mapsUrl: null, cancellationPolicy: null, bookable: true, demo: true, services: [{ name: "Limpieza", price: 45, minutes: 180 }] });
+    expect(own).toContain("Este negocio es ficticio");
   });
 
   it("la ficha informativa no muestra servicios ni precios", () => {
@@ -146,9 +158,9 @@ describe("contenido en Markdown", () => {
 describe("sitemap", () => {
   it("incluye las páginas fijas y cada negocio una sola vez, con fecha", () => {
     const entries = sitemapEntries([
-      { id: "a", created_at: "2026-12-01T10:00:00Z" },
-      { id: "a", created_at: "2026-12-01T10:00:00Z" },
-      { id: "b", created_at: null },
+      { id: "a", createdAt: "2026-12-01T10:00:00Z" },
+      { id: "a", createdAt: "2026-12-01T10:00:00Z" },
+      { id: "b", createdAt: null },
     ]);
     const urls = entries.map((e) => e.url);
     expect(urls).toContain(`${SITE_URL}/`);

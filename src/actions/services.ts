@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth";
 import { translateError } from "@/lib/errors";
+import { refreshCatalog } from "@/lib/refresh-catalog";
 import { getOwnerBusinessAndServices } from "@/lib/owner";
 import { createClient } from "@/lib/supabase/server";
 
@@ -39,12 +40,11 @@ function validateServiceInput(input: ServiceMutationInput): string | null {
   return null;
 }
 
-function revalidateServicePaths(businessId: string) {
+function revalidateServicePaths() {
   revalidatePath("/panel/servicios");
   revalidatePath("/panel/horarios");
   revalidatePath("/panel");
-  revalidatePath("/");
-  revalidatePath(`/negocios/${businessId}`);
+  refreshCatalog();
 }
 
 export async function createServiceAction(
@@ -91,7 +91,7 @@ export async function createServiceAction(
     };
   }
 
-  revalidateServicePaths(business.id);
+  revalidateServicePaths();
   return { ok: true, serviceId: data.id };
 }
 
@@ -142,7 +142,7 @@ export async function updateServiceAction(
     };
   }
 
-  revalidateServicePaths(business.id);
+  revalidateServicePaths();
   return { ok: true, serviceId };
 }
 
@@ -182,7 +182,7 @@ export async function toggleServiceActiveAction(
     };
   }
 
-  revalidateServicePaths(business.id);
+  revalidateServicePaths();
   return { ok: true, serviceId };
 }
 
@@ -228,6 +228,6 @@ export async function deleteServiceAction(
     };
   }
 
-  revalidateServicePaths(business.id);
+  revalidateServicePaths();
   return { ok: true };
 }

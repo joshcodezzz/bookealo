@@ -3,9 +3,12 @@ import {
   CustomerBookingsList,
   type CustomerBookingItem,
 } from "@/components/booking/CustomerBookingsList";
+import { DeviceBookings } from "@/components/booking/DeviceBookings";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ErrorState } from "@/components/ui/States";
-import { requireRole } from "@/lib/auth";
+import { artFor } from "@/lib/art";
+import { getAuthContext, requireRole } from "@/lib/auth";
+import { resolveCategory } from "@/lib/categories";
 import { translateError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,6 +30,7 @@ type RawJoinedBooking = {
       id: string;
       name: string;
       zone: string | null;
+      category: string | null;
       cover_image_url: string | null;
       cancellation_policy: string | null;
     } | null;
@@ -55,6 +59,7 @@ async function loadCustomerBookings(userId: string): Promise<{
           id,
           name,
           zone,
+          category,
           cover_image_url,
           cancellation_policy
         )
@@ -72,6 +77,9 @@ async function loadCustomerBookings(userId: string): Promise<{
   const rows = (data ?? []) as unknown as RawJoinedBooking[];
 
   const mapped: CustomerBookingItem[] = rows.map((row) => {
+    const service = row.services?.name ?? "Servicio";
+    const business = row.services?.businesses ?? null;
+    const name = business?.name ?? "Negocio";
     const startMs = Date.parse(row.start_time);
     const isUpcoming =
       !Number.isNaN(startMs) &&
@@ -84,13 +92,12 @@ async function loadCustomerBookings(userId: string): Promise<{
       end_time: row.end_time,
       status: row.status,
       total_price: row.total_price !== null ? Number(row.total_price) : null,
-      serviceName: row.services?.name ?? "Servicio",
-      businessId: row.services?.businesses?.id ?? null,
-      businessName: row.services?.businesses?.name ?? "Negocio",
-      businessZone: row.services?.businesses?.zone ?? null,
-      businessCoverUrl: row.services?.businesses?.cover_image_url ?? null,
-      cancellationPolicy:
-        row.services?.businesses?.cancellation_policy ?? null,
+      serviceName: service,
+      businessId: business?.id ?? null,
+      businessName: name,
+      businessZone: business?.zone ?? null,
+      businessCover: business?.cover_image_url ?? artFor(resolveCategory(business?.category, name, service), [name, service]),
+      cancellationPolicy: business?.cancellation_policy ?? null,
       isUpcoming,
     };
   });
@@ -106,6 +113,10 @@ async function loadCustomerBookings(userId: string): Promise<{
 }
 
 export default async function MisReservasPage() {
+  // Quien reservó sin cuenta también tiene dónde encontrar su reserva: queda guardada en su dispositivo.
+  const { user: visitor } = await getAuthContext();
+  if (!visitor) return <DeviceBookings />;
+
   const { user, profile } = await requireRole(["customer"], "/mis-reservas");
   const { bookings, error } = await loadCustomerBookings(user.id);
 
@@ -113,7 +124,6 @@ export default async function MisReservasPage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          eyebrow="Tu cuenta"
           title="Mis reservas"
           subtitle={`Hola, ${profile.full_name || "cliente"}.`}
         />
@@ -125,7 +135,6 @@ export default async function MisReservasPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Tu cuenta"
         title="Mis reservas"
         subtitle={`Hola, ${profile.full_name || "cliente"}. Consulta el estado de tus solicitudes y horarios.`}
       />

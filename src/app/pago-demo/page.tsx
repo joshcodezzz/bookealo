@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { LiquidCheckout } from "@/components/ui/liquid-glass-checkout";
 import { formatUSD } from "@/lib/currency";
+import { PAYMENT_DEMO_ENABLED } from "@/lib/payment-demo";
 
 export const metadata: Metadata = {
-  title: "Demostración de pago · Bookealo",
+  title: "Demostración de pago",
   robots: { index: false, follow: false },
 };
 
@@ -23,6 +25,7 @@ export default async function PagoDemoPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (!PAYMENT_DEMO_ENABLED) notFound();
   const params = await searchParams;
   const amountRaw = Number(first(params.monto));
   const fromBooking = Number.isFinite(amountRaw) && amountRaw > 0 && amountRaw <= 100_000;

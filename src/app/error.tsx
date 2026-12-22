@@ -15,8 +15,9 @@ export default function GlobalError({
     <div className="py-12">
       <EmptyState
         icon={<ShieldIcon className="h-5 w-5" />}
-        title="Ocurrió un problema inesperado"
-        description="No pudimos cargar esta pantalla. Puedes intentar recargar o volver al inicio."
+        heading="h1"
+        title="Esta pantalla no cargó"
+        description="Suele ser algo pasajero. Inténtalo otra vez en unos segundos."
         action={
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button onClick={reset}>Intentar de nuevo</Button>

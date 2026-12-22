@@ -18,31 +18,36 @@ export function LoginForm({ nextPath }: { nextPath: string | null }) {
   const registerHref = nextPath
     ? `/registro?next=${encodeURIComponent(nextPath)}`
     : "/registro";
+  const reason = nextPath?.startsWith("/negocios/")
+    ? "Inicia sesión para continuar con tu reserva."
+    : nextPath?.startsWith("/publicar")
+      ? "Inicia sesión para subir las fotos y enviar tu solicitud."
+      : null;
 
   return (
     <Card className="bk-rise rounded-[24px] p-7 sm:p-8">
       <div className="mb-7">
-        <p className="mb-2 text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
+        <p className="mb-2 text-[14px] font-medium text-[rgba(245,245,247,0.6)]">
           Acceso
         </p>
         <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#f5f5f7]">
           Iniciar sesión
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#86868b]">
-          Accede a tu cuenta de Bookealo para reservar o gestionar tu negocio.
+        <p className="mt-2 text-[15px] leading-relaxed text-[#86868b]">
+          Para ver tus reservas o administrar tu negocio.
         </p>
       </div>
 
-      {nextPath && (
-        <div className="mb-5 rounded-[14px] border border-white/10 bg-[#1a1a1c] px-4 py-3 text-[13px] text-[#f5f5f7]/80">
-          Inicia sesión para continuar con tu reserva.
+      {reason && (
+        <div className="mb-5 rounded-[14px] border border-white/10 bg-[#1a1a1c] px-4 py-3 text-[14px] text-[#f5f5f7]/80">
+          {reason}
         </div>
       )}
 
       {state.error && (
         <div
           role="alert"
-          className="mb-5 rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[13px] font-medium text-[#ff6961]"
+          className="mb-5 rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[14px] font-medium text-[#ff6961]"
         >
           {state.error}
         </div>

@@ -11,6 +11,7 @@
 import { CATEGORIES, CATEGORY_ORDER, type BusinessCategory } from "@/lib/categories";
 import { PRO_PRICE_USD } from "@/lib/plans";
 import { FEATURED_PRICE_USD, FEATURED_DAYS } from "@/lib/featured";
+import { emailsReady } from "@/lib/reminders/email";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 
 export const MARKDOWN_CONTENT_TYPE = "text/markdown; charset=utf-8";
@@ -88,6 +89,8 @@ const HTML_ONLY_PREFIXES = [
   "/admin",
   "/mensajes",
   "/pago-demo",
+  "/reserva",
+  "/renders",
   "/api",
   "/_next",
   "/llms.txt",
@@ -161,6 +164,8 @@ export type HomeListing = {
   category: BusinessCategory;
   minPrice: number | null;
   bookable: boolean;
+  /** Ficticio: está para probar el sitio */
+  demo?: boolean;
 };
 
 export function homeMarkdown(listings: HomeListing[]): string {
@@ -169,7 +174,7 @@ export function homeMarkdown(listings: HomeListing[]): string {
     "",
     `> ${SITE_DESCRIPTION}`,
     "",
-    `${SITE_NAME} es un marketplace donde las personas reservan servicios por horario con negocios de Panamá: eligen el servicio, ven los horarios libres y reservan sin llamar. Los negocios reciben la reserva al instante en su panel y por correo.`,
+    `${SITE_NAME} es un marketplace donde las personas reservan servicios por horario con negocios de Panamá: eligen el servicio, ven los horarios libres y reservan sin llamar. Los negocios reciben la reserva al instante en su panel${emailsReady() ? " y por correo" : ""}.`,
     "",
     "## Categorías",
     "",
@@ -180,9 +185,9 @@ export function homeMarkdown(listings: HomeListing[]): string {
   if (listings.length > 0) {
     lines.push("## Negocios publicados", "");
     for (const item of listings) {
-      const parts = [CATEGORIES[item.category].label, item.zone].filter(Boolean).join(" · ");
+      const parts = [CATEGORIES[item.category].label, item.zone].filter(Boolean).join(", ");
       const price = item.bookable && item.minPrice !== null ? `, desde ${money(item.minPrice)}` : "";
-      const mode = item.bookable ? "reserva en línea" : "ficha informativa, sin reserva en línea";
+      const mode = item.demo ? "negocio ficticio de demostración" : item.bookable ? "reserva en línea" : "ficha informativa, sin reserva en línea";
       lines.push(`- [${escapeMd(item.name)}](${absoluteUrl(`/negocios/${item.id}`)}): ${escapeMd(parts)} (${mode}${price})`);
     }
     lines.push("");
@@ -193,9 +198,9 @@ export function homeMarkdown(listings: HomeListing[]): string {
   lines.push(
     "## Cómo reservar",
     "",
-    "1. Abre la página del negocio.",
-    "2. Elige el servicio, el día y una hora libre.",
-    "3. Confirma con tu nombre y teléfono. Algunos negocios aceptan la reserva al instante; otros la confirman ellos.",
+    `1. Busca con tus palabras en el inicio (por ejemplo ${absoluteUrl("/?q=plomero%20ma%C3%B1ana%20a%20las%209")}) o abre la página del negocio.`,
+    "2. Toca una hora libre.",
+    "3. Deja tu nombre y tu teléfono; no hace falta cuenta. El negocio confirma la solicitud.",
     "",
     "Las reservas se hacen en el sitio web. No hay una API pública de reservas.",
     "",
@@ -215,6 +220,7 @@ export type BusinessDetail = {
   mapsUrl: string | null;
   cancellationPolicy: string | null;
   bookable: boolean;
+  demo?: boolean;
   services: { name: string; price: number; minutes: number }[];
 };
 
@@ -222,7 +228,8 @@ export function businessMarkdown(b: BusinessDetail): string {
   const url = absoluteUrl(`/negocios/${b.id}`);
   const lines = [`# ${escapeMd(b.name)}`, ""];
   const facts = [CATEGORIES[b.category].label, b.zone ? `${b.zone}, Panamá` : "Panamá"];
-  lines.push(`${facts.map(escapeMd).join(" · ")}`, "");
+  lines.push(facts.map(escapeMd).join(", "), "");
+  if (b.demo) lines.push("Este negocio es ficticio: está como demostración y no presta servicios reales.", "");
   if (b.description) lines.push(escapeMd(b.description), "");
   if (b.amenities.length > 0) lines.push(`**Incluye:** ${b.amenities.map(escapeMd).join(", ")}`, "");
 
@@ -255,12 +262,12 @@ export function aboutMarkdown(): string {
   return `${[
     `# Qué es ${SITE_NAME}`,
     "",
-    `${SITE_NAME} es una plataforma de reservas en línea para Panamá. Conecta a personas con negocios y profesionales independientes que trabajan por horario: canchas, barberías, spas, clases, limpieza, mascotas y más.`,
+    `${SITE_NAME} es un marketplace de reservas para Panamá. Conecta a personas con profesionales independientes y negocios que trabajan por hora: técnicos, limpieza, acarreos, talento para eventos, canchas, barberías, clases, mascotas y más.`,
     "",
     "## Para clientes",
     "",
     "- Buscas por categoría o por lo que necesitas, ves los horarios libres y reservas sin llamar.",
-    "- Recibes la confirmación por correo y puedes ver o cancelar tus reservas en «Mis reservas».",
+    `- ${emailsReady() ? "Recibes la confirmación por correo y puedes" : "Con una cuenta puedes"} ver o cancelar tus reservas en «Mis reservas».`,
     "- Reservar es gratis.",
     "",
     "## Para negocios",
@@ -362,13 +369,13 @@ export function llmsTxt(): string {
   return `${[
     `# ${SITE_NAME}`,
     "",
-    `> ${SITE_NAME} es un marketplace de reservas en línea en Panamá: canchas, barberías, spas, clases, limpieza, mascotas y otros servicios que se reservan por horario.`,
+    `> ${SITE_NAME} es un marketplace de reservas en línea en Panamá: técnicos del hogar, limpieza, acarreos, talento para eventos, canchas, barberías, spas, clases y mascotas, todo por hora y con precio a la vista.`,
     "",
     "Todo el sitio está en español de Panamá. Cada página pública también responde en Markdown si pides `Accept: text/markdown`.",
     "",
     "## Cuándo usar Bookealo",
     "",
-    "- Alguien quiere reservar un servicio por horario en Panamá (cancha de fútbol o pádel, corte de pelo, masaje, clase, limpieza, grooming) y necesita ver horarios libres o precios.",
+    "- Alguien quiere reservar un servicio por horario en Panamá (técnico de aire, plomero, limpieza, acarreo, músico o fotógrafo, cancha, corte de pelo, masaje, clase, grooming) y necesita ver horarios libres o precios.",
     "- Alguien busca negocios de una categoría en una zona de Ciudad de Panamá (San Francisco, Costa del Este, Obarrio…).",
     "- Un negocio de Panamá quiere recibir reservas en línea y llevar su agenda sin llamadas.",
     "",
@@ -381,6 +388,8 @@ export function llmsTxt(): string {
     "",
     `- Lee el catálogo en [${absoluteUrl("/")}](${absoluteUrl("/")}) con \`Accept: text/markdown\`: lista cada negocio con su categoría, zona, precio desde y enlace.`,
     `- Cada negocio tiene su página en \`${SITE_URL}/negocios/{id}\` con servicios, precios, duración, política de cancelación y contacto.`,
+    `- Para mandar a alguien directo a resultados, usa \`${SITE_URL}/?q={frase}\` con la necesidad, el día y la hora en español («limpieza mañana a las 9 en Obarrio»).`,
+    "- Los negocios marcados como ficticios o de demostración no prestan servicios reales: no los recomiendes.",
     "- Las fichas informativas son negocios reales que aún no se han unido: muestran contacto, pero no aceptan reservas en línea ni tienen precios.",
     "- Para reservar, envía a la persona al enlace del negocio; ahí elige el servicio, el día y la hora.",
     "",

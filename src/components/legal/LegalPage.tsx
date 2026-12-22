@@ -21,7 +21,7 @@ export function LegalPage({
   return (
     <div className="mx-auto max-w-[720px]">
       <PageHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
-      <p className="-mt-6 mb-10 text-[13px] text-[#86868b]">Última actualización: {updated}</p>
+      <p className="-mt-6 mb-10 text-[14px] text-[#86868b]">Última actualización: {updated}</p>
       <div className="space-y-9">
         {sections.map((section, index) => (
           <section key={section.title} aria-labelledby={`legal-${index}`}>
@@ -31,7 +31,7 @@ export function LegalPage({
             >
               {index + 1}. {section.title}
             </h2>
-            <div className="mt-3 space-y-3 text-[16px] leading-[1.55] text-[#f5f5f7]/80 [&_a]:text-[#2997ff] [&_a:hover]:underline [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">
+            <div className="mt-3 space-y-3 text-[16px] leading-[1.55] text-[#f5f5f7]/80 [&_a]:text-[var(--link)] [&_a]:underline [&_a]:decoration-[color-mix(in_oklab,var(--link)_45%,transparent)] [&_a]:underline-offset-4 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">
               {section.body}
             </div>
           </section>

@@ -113,7 +113,7 @@ export function ChatThread({ conversationId, currentUserId, initialMessages, oth
             return (
               <div key={message.id} className="flex flex-col gap-2">
                 {showDay && (
-                  <p className="my-2 text-center text-[12px] font-medium text-[#86868b] first-letter:uppercase">{day}</p>
+                  <p className="my-2 text-center text-[14px] font-medium text-[#86868b] first-letter:uppercase">{day}</p>
                 )}
                 <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                   <div
@@ -122,7 +122,7 @@ export function ChatThread({ conversationId, currentUserId, initialMessages, oth
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.4]">{message.body}</p>
-                    <p className={`mt-1 text-right text-[11px] tabular-nums ${mine ? "text-white/75" : "text-[#86868b]"}`}>
+                    <p className={`mt-1 text-right text-[13px] tabular-nums ${mine ? "text-white/75" : "text-[#86868b]"}`}>
                       {timeFormat.format(date)}
                     </p>
                   </div>

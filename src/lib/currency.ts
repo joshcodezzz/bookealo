@@ -5,10 +5,7 @@ export function formatUSD(amount: number | null | undefined): string {
   const value = Number(amount);
   const hasDecimals = Math.abs(value % 1) > 0.001;
 
-  return new Intl.NumberFormat("es-PA", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: hasDecimals ? 2 : 0,
-    maximumFractionDigits: 2,
-  }).format(value);
+  // «$1,250», como se escribe en Panamá (Intl en es-PA pone «USD 1,250»).
+  const digits = Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: hasDecimals ? 2 : 0, maximumFractionDigits: 2 });
+  return `${value < 0 ? "-" : ""}$${digits}`;
 }

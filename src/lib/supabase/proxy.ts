@@ -5,6 +5,8 @@ import { getSupabaseEnv } from "./env";
 
 const AUTH_ROUTES = ["/login", "/registro"];
 const CUSTOMER_ROUTES = ["/mis-reservas", "/perfil"];
+/** Sin cuenta también sirve: muestra lo reservado desde ese mismo dispositivo. */
+const GUEST_ROUTE = "/mis-reservas";
 const OWNER_PREFIX = "/panel";
 const ADMIN_PREFIX = "/admin";
 
@@ -74,7 +76,7 @@ export async function updateSession(request: NextRequest) {
   const isProtectedRoute = isCustomerRoute || isOwnerRoute || isAdminRoute;
 
   // 1. Usuario sin sesión intentando entrar a ruta protegida
-  if (!user && isProtectedRoute) {
+  if (!user && isProtectedRoute && !isPathOrChild(pathname, GUEST_ROUTE)) {
     const loginUrl = new URL("/login", request.url);
     const fullNext = `${pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set("next", fullNext);

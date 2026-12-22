@@ -5,6 +5,7 @@ import { APPLICATION_LIMITS, applicationFolder, isApplicationPhotoUrl } from "@/
 import { getAuthContext } from "@/lib/auth";
 import { isBusinessCategory } from "@/lib/categories";
 import { translateError } from "@/lib/errors";
+import { refreshCatalog } from "@/lib/refresh-catalog";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type { ApplicationPhoto } from "@/types/database";
@@ -22,6 +23,24 @@ export type ApplicationInput = {
   servicesText: string;
   photos: ApplicationPhoto[];
 };
+
+export type MyApplication = { status: "pending" | "approved" | "rejected"; name: string; note: string | null; sentAt: string };
+
+/** La última solicitud de quien tiene la sesión iniciada, y su carpeta para subir fotos. */
+export async function getMyApplicationAction(): Promise<{ userId: string; latest: MyApplication | null } | { error: string }> {
+  const { user, profile } = await getAuthContext();
+  if (!user || profile?.role !== "customer") return { error: "Inicia sesión para ver tu solicitud." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("business_applications")
+    .select("status, business_name, review_note, created_at")
+    .eq("applicant_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return { error: "No pudimos cargar el estado de tu solicitud. Recarga la página." };
+  return { userId: user.id, latest: data ? { status: data.status, name: data.business_name, note: data.review_note, sentAt: data.created_at } : null };
+}
 
 /** Envía la solicitud de quien tiene la sesión iniciada. Las fotos ya se subieron a su carpeta. */
 export async function submitApplicationAction(input: ApplicationInput): Promise<ApplicationActionResult> {
@@ -113,6 +132,7 @@ export async function approveApplicationAction(applicationId: string): Promise<A
   const { error } = await supabase.rpc("admin_approve_application", { p_application: applicationId });
   if (error) return { ok: false, error: error.message || "No se pudo aprobar la solicitud." };
 
+  refreshCatalog();
   revalidatePath("/admin");
   revalidatePath("/admin/solicitudes");
   revalidatePath("/publicar");

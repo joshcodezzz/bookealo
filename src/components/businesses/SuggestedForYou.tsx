@@ -1,37 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  BusinessShelfCard,
-  Shelf,
-  ShelfHeading,
-  type ShelfBusiness,
-} from "@/components/businesses/StoreShelf";
+import { useEffect, useRef, useState } from "react";
+import { BusinessShelfCard, Shelf, ShelfHeading } from "@/components/businesses/StoreShelf";
+import type { LiveCatalog } from "@/lib/client/catalog-store";
+import { openingsFrom } from "@/lib/slots";
 import { SUGGESTION_REASON_LABELS, type SuggestionsResponse } from "@/lib/suggestions";
-
-export type SuggestableBusiness = ShelfBusiness;
+import { momentAt } from "@/lib/when";
 
 /**
- * «Para ti»: hasta tres negocios sugeridos según las reservas anteriores de la persona.
- * Se carga después de la portada para no retrasarla; si no hay nada que sugerir, no ocupa espacio.
+ * «Para ti»: hasta tres negocios según las reservas anteriores de la persona. Se pide después de
+ * mostrar la portada para no retrasarla; si no hay historial, no ocupa espacio.
  */
-export function SuggestedForYou({ businesses }: { businesses: SuggestableBusiness[] }) {
+export function SuggestedForYou({ catalog, today }: { catalog: LiveCatalog; today: string }) {
+  const { businesses, busyIndex, now } = catalog;
   const [result, setResult] = useState<SuggestionsResponse | null>(null);
+  const asked = useRef(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/suggestions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        businesses: businesses.map((b) => ({
-          id: b.id,
-          availableToday: b.todayFirstSlot !== null,
-          recentBookings: b.recentBookings,
-        })),
-      }),
-      signal: controller.signal,
-    })
+    if (asked.current) return;
+    asked.current = true;
+    const openToday = new Set(openingsFrom(businesses, momentAt(now * 1000), busyIndex, now).map((o) => o.business.id));
+    const signals = businesses.filter((b) => b.services.length > 0).map((b) => ({ id: b.id, availableToday: openToday.has(b.id), recentBookings: b.recent }));
+    fetch("/api/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businesses: signals }) })
       .then((response) => (response.ok ? (response.json() as Promise<SuggestionsResponse>) : null))
       .then((data) => {
         if (data && Array.isArray(data.items)) setResult(data);
@@ -39,32 +29,21 @@ export function SuggestedForYou({ businesses }: { businesses: SuggestableBusines
       .catch(() => {
         // Sin sugerencias la portada funciona igual.
       });
-    return () => controller.abort();
-    // La lista llega del servidor una vez por carga de página.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [businesses, busyIndex, now]);
 
-  if (!result) return null;
-  const byId = new Map(businesses.map((b) => [b.id, b]));
-  const items = result.items.flatMap((item) => {
-    const business = byId.get(item.id);
-    return business ? [{ business, reason: item.reason }] : [];
-  });
-  if (items.length === 0) return null;
-
-  const lead = result.personalized ? "Para ti." : "Para empezar.";
-  const rest = result.personalized
-    ? result.source === "ai"
-      ? "Sugerido con IA según tus reservas anteriores."
-      : "Según tus reservas anteriores."
-    : "Negocios con turnos y movimiento hoy.";
+  if (!result?.personalized || result.items.length === 0) return null;
+  const reasons = new Map(result.items.map((item) => [item.id, SUGGESTION_REASON_LABELS[item.reason]]));
+  const picked = businesses.filter((b) => reasons.has(b.id));
+  const order = result.items.map((item) => item.id);
+  const rows = openingsFrom(picked, momentAt(now * 1000), busyIndex, now, { maxDays: 14 }).sort((a, b) => order.indexOf(a.business.id) - order.indexOf(b.business.id));
+  if (rows.length === 0) return null;
 
   return (
-    <section aria-labelledby="bk-para-ti" className="pb-14 min-[900px]:pb-20">
-      <ShelfHeading id="bk-para-ti" lead={lead} rest={rest} />
-      <Shelf label={result.personalized ? "Para ti" : "Para empezar"}>
-        {items.map(({ business, reason }) => (
-          <BusinessShelfCard key={business.id} business={business} eyebrow={SUGGESTION_REASON_LABELS[reason]} />
+    <section aria-labelledby="bk-para-ti">
+      <ShelfHeading id="bk-para-ti" lead="Para ti." rest={result.source === "ai" ? "Sugerido con IA según tus reservas." : "Según tus reservas anteriores."} />
+      <Shelf label="Para ti">
+        {rows.map((item) => (
+          <BusinessShelfCard key={item.business.id} item={item} today={today} note={reasons.get(item.business.id)} />
         ))}
       </Shelf>
     </section>

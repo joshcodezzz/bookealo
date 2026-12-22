@@ -1,717 +1,320 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { createCustomerBookingAction, createGuestBookingAction } from "@/actions/bookings";
-import { Badge, BookingStatusBadge } from "@/components/ui/Badge";
+import { DayStrip } from "@/components/booking/DayStrip";
+import { BookingStatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import {
-  CalendarIcon,
-  CheckIcon,
-  ChevronLeftIcon,
-  ClockIcon,
-} from "@/components/ui/Icons";
+import { CheckIcon } from "@/components/ui/Icons";
 import { Sheet } from "@/components/ui/Sheet";
-import type { AvailabilityResult, AvailableSlot } from "@/lib/availability";
+import { EMPTY_CATALOG } from "@/lib/catalog-types";
+import { closeBooking, type BookingTarget } from "@/lib/client/booking-store";
+import { markBusy, refreshNow, useLiveCatalog } from "@/lib/client/catalog-store";
+import { readGuest, saveGuest, saveTicket } from "@/lib/client/guest";
+import { useSession } from "@/lib/client/session";
 import { formatUSD } from "@/lib/currency";
-import { PAYMENT_DEMO_ENABLED, paymentDemoHref } from "@/lib/payment-demo";
-import {
-  buildPanamaISO,
-  formatPanamaDateLong,
-  formatPanamaTime,
-} from "@/lib/dates";
+import { serviceFacts } from "@/lib/service-facts";
+import { calendarHref, whatsappHref } from "@/lib/share";
+import { slotsOn, type Slot } from "@/lib/slots";
+import { dayLabel, dayPhrase, epochOf, formatMinute, longDate, minuteToClock, momentAt, nextDays } from "@/lib/when";
 
-export type BookingDayOption = {
-  dateStr: string;
-  dayOfWeek: number;
-  weekdayShort: string;
-  weekdayFull: string;
-  dayNumber: number;
-  isToday: boolean;
-};
+type Done = { id: string; price: number; start: number; end: number; slot: Slot };
 
-export type BookableBusiness = {
-  id: string;
-  name: string;
-  zone: string | null;
-  cancellation_policy: string | null;
-  /** Teléfono del negocio, para que quien reserva sin cuenta sepa a quién llamar. */
-  phone?: string | null;
-};
+const FIELD = "h-12 w-full rounded-[14px] border border-white/[0.09] bg-[#1a1a1c] px-4 text-[16px] text-[#f5f5f7] placeholder-[#86868b] outline-none focus:border-white/25";
+const LABEL = "mb-1.5 block text-[14px] font-medium text-[#f5f5f7]/80";
 
-export type BookableService = {
-  id: string;
-  name: string;
-  price: number;
-  slot_duration_minutes: number;
-  is_roofed: boolean;
-};
+/** 61234567 → 6123-4567 mientras se escribe; un número de otro país se deja como está. */
+function prettyPhone(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (/^\+|^00/.test(value.trim()) || digits.length > 8) return value;
+  return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits;
+}
 
-type BookingSheetProps = {
-  onClose: () => void;
-  business: BookableBusiness;
-  service: BookableService;
-  days: BookingDayOption[];
-  isAuthenticated: boolean;
-  initialDateStr?: string | null;
-  initialSlotTime?: string | null;
-};
-
-type Step = "select" | "summary" | "confirmed";
-
-type FetchState = {
-  requestKey: string;
-  availability: AvailabilityResult | null;
-  error: string | null;
-};
-
-export function BookingSheet({
-  onClose,
-  business,
-  service,
-  days,
-  isAuthenticated,
-  initialDateStr,
-  initialSlotTime,
-}: BookingSheetProps) {
+/**
+ * Reservar en un paso. Se llega con la hora ya elegida: solo faltan nombre y teléfono (y si ya se
+ * reservó antes en este dispositivo, ni eso). Al terminar, la misma hoja muestra la reserva.
+ */
+export function BookingSheet({ target }: { target: BookingTarget }) {
+  const { business, service } = target;
   const router = useRouter();
-  const defaultDate =
-    initialDateStr && days.some((d) => d.dateStr === initialDateStr)
-      ? initialDateStr
-      : (days[0]?.dateStr ?? "");
+  const pathname = usePathname();
+  const { session } = useSession();
+  const { busyIndex, now, ready } = useLiveCatalog(EMPTY_CATALOG);
+  const ids = useId();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
 
-  const [step, setStep] = useState<Step>("select");
-  const [selectedDate, setSelectedDate] = useState<string>(defaultDate);
-  const [selectedSlot, setSelectedSlot] = useState<AvailableSlot | null>(null);
-  const [bookingError, setBookingError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [reloadCounter, setReloadCounter] = useState(0);
-  const [confirmedPrice, setConfirmedPrice] = useState<number | null>(null);
-  // Reserva sin cuenta: nombre y teléfono, más un campo trampa que las personas no ven.
-  const [guestName, setGuestName] = useState("");
-  const [guestPhone, setGuestPhone] = useState("");
-  const [guestTrap, setGuestTrap] = useState("");
+  const today = momentAt(now * 1000).date;
+  const days = useMemo(() => nextDays(today), [today]);
+  const [slot, setSlot] = useState<Slot | null>(target.slot);
+  const [date, setDate] = useState<string | null>(target.slot?.date ?? null);
+  const [picking, setPicking] = useState(!target.slot);
+  const [name, setName] = useState(() => readGuest().name);
+  const [phone, setPhone] = useState(() => readGuest().phone);
+  const [trap, setTrap] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
 
-  const pendingInitialTimeRef = useRef<string | null>(initialSlotTime ?? null);
+  const free = useMemo(() => new Map(days.map((d) => [d.date, slotsOn(service, d.date, busyIndex, now)])), [days, service, busyIndex, now]);
+  const shownDate = date ?? days.find((d) => (free.get(d.date)?.length ?? 0) > 0)?.date ?? days[0].date;
+  const options = free.get(shownDate) ?? [];
 
-  const requestKey = `${service.id}|${selectedDate}|${reloadCounter}`;
-  const [fetchState, setFetchState] = useState<FetchState>({
-    requestKey: "",
-    availability: null,
-    error: null,
-  });
+  const isCustomer = session?.role === "customer";
+  const isStaff = session !== null && !isCustomer;
 
-  const loadingSlots = fetchState.requestKey !== requestKey;
-  const availability = loadingSlots ? null : fetchState.availability;
-  const slotsError = loadingSlots ? null : fetchState.error;
+  // Con teclado y ratón se empieza escribiendo. En el teléfono no: el teclado taparía el resumen.
+  useEffect(() => {
+    if (target.slot && !nameRef.current?.value && window.matchMedia("(pointer: fine)").matches) nameRef.current?.focus();
+  }, [target.slot]);
 
   useEffect(() => {
-    if (!selectedDate) return;
+    if (done) doneRef.current?.parentElement?.scrollTo({ top: 0 });
+  }, [done]);
 
-    const controller = new AbortController();
-    const currentKey = `${service.id}|${selectedDate}|${reloadCounter}`;
-
-    const params = new URLSearchParams({
-      serviceId: service.id,
-      date: selectedDate,
-      mode: "customer",
-    });
-
-    fetch(`/api/availability?${params.toString()}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const body = (await res.json()) as AvailabilityResult & {
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(
-            body.error || "No pudimos cargar los horarios disponibles.",
-          );
-        }
-
-        setFetchState({
-          requestKey: currentKey,
-          availability: body,
-          error: null,
-        });
-
-        const initialTime = pendingInitialTimeRef.current;
-        if (initialTime) {
-          pendingInitialTimeRef.current = null;
-          const matched = body.slots.find(
-            (slot) => slot.startTime === initialTime,
-          );
-          if (matched) {
-            setSelectedSlot(matched);
-            setStep("summary");
-          } else {
-            setBookingError(
-              "El horario que habías elegido ya no está disponible. Elige otra franja.",
-            );
-          }
-        }
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        const message =
-          err instanceof Error
-            ? err.message
-            : "No pudimos cargar los horarios disponibles.";
-        setFetchState({
-          requestKey: currentKey,
-          availability: null,
-          error: message,
-        });
-      });
-
-    return () => controller.abort();
-  }, [service.id, selectedDate, reloadCounter, isAuthenticated]);
-
-  const readableDate = selectedDate
-    ? formatPanamaDateLong(buildPanamaISO(selectedDate, "12:00:00"))
-    : "";
-
-  const returnPath = selectedSlot
-    ? `/negocios/${business.id}?reservar=${encodeURIComponent(service.id)}&fecha=${encodeURIComponent(selectedDate)}&hora=${encodeURIComponent(selectedSlot.startTime)}`
-    : `/negocios/${business.id}?reservar=${encodeURIComponent(service.id)}&fecha=${encodeURIComponent(selectedDate)}`;
-
-  const handleSelectDate = (dateStr: string) => {
-    pendingInitialTimeRef.current = null;
-    setSelectedDate(dateStr);
-    setSelectedSlot(null);
-    setBookingError(null);
+  const close = () => {
+    if (!sending) closeBooking();
   };
 
-  const handleConfirmBooking = async () => {
-    if (!selectedSlot) return;
-
-    if (!isAuthenticated) {
-      if (guestName.trim().length < 2) {
-        setBookingError("Escribe tu nombre para reservar.");
-        return;
-      }
-      if (guestPhone.replace(/\D/g, "").length < 7) {
-        setBookingError("Escribe un teléfono válido para que el negocio pueda contactarte.");
-        return;
-      }
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!slot || sending) return;
+    if (!isCustomer) {
+      if (name.trim().length < 2) return setError("Escribe tu nombre para que el negocio sepa quién llega.");
+      if (phone.replace(/\D/g, "").length < 7) return setError("Escribe tu teléfono completo, con sus 8 dígitos.");
     }
+    setSending(true);
+    setError(null);
+    const input = { serviceId: service.id, dateStr: slot.date, startTime: minuteToClock(slot.minute) };
+    const result = await (isCustomer ? createCustomerBookingAction(input) : createGuestBookingAction({ ...input, name, phone, website: trap })).catch(() => null);
+    setSending(false);
 
-    setSubmitting(true);
-    setBookingError(null);
-
-    const result = isAuthenticated
-      ? await createCustomerBookingAction({
-          serviceId: service.id,
-          dateStr: selectedDate,
-          startTime: selectedSlot.startTime,
-        })
-      : await createGuestBookingAction({
-          serviceId: service.id,
-          dateStr: selectedDate,
-          startTime: selectedSlot.startTime,
-          name: guestName,
-          phone: guestPhone,
-          website: guestTrap,
-        });
-
-    setSubmitting(false);
-
+    if (!result) return setError("No hay conexión. Revisa tu internet e inténtalo otra vez; no se reservó nada.");
     if (!result.ok) {
-      if (result.code === "UNAUTHENTICATED") {
-        router.push(`/login?next=${encodeURIComponent(returnPath)}`);
-        return;
-      }
-
+      if (result.code === "UNAUTHENTICATED") return router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      setError(result.code === "SLOT_TAKEN" ? "Esa hora se acaba de ocupar. Elige otra." : result.error);
       if (result.code === "SLOT_TAKEN") {
-        setBookingError(result.error);
-        setSelectedSlot(null);
-        setStep("select");
-        setReloadCounter((c) => c + 1);
-        return;
+        // Alguien la tomó primero: se tapa esa hora y se muestran las demás del mismo día.
+        markBusy([service.id, epochOf(slot.date, slot.minute), epochOf(slot.date, slot.end)]);
+        void refreshNow();
+        setSlot(null);
+        setPicking(true);
       }
-
-      setBookingError(result.error);
       return;
     }
 
-    setConfirmedPrice(result.booking.total_price ?? service.price);
-    setStep("confirmed");
+    const start = Math.floor(Date.parse(result.booking.start_time) / 1000);
+    const end = Math.floor(Date.parse(result.booking.end_time) / 1000);
+    markBusy([service.id, start, end]);
+    if (!isCustomer) {
+      saveGuest(name, phone);
+      saveTicket({ id: result.booking.id, service: service.name, business: business.name, cover: business.cover, demo: business.demo, start, end });
+    }
+    setDone({ id: result.booking.id, price: result.booking.total_price ?? service.price, start, end, slot });
   };
 
-  return (
-    <Sheet
-      open
-      onClose={submitting ? () => {} : onClose}
-      title={service.name}
-      subtitle={`${business.name}${business.zone ? ` · ${business.zone}` : ""}`}
-      headerExtra={
-        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-          <Badge tone={service.is_roofed ? "info" : "neutral"}>
-            {service.is_roofed ? "Techado" : "Aire libre"}
-          </Badge>
-          <Badge tone="neutral">{service.slot_duration_minutes} min</Badge>
-          <Badge tone="confirmed">{formatUSD(service.price)}</Badge>
-        </div>
-      }
-      footer={
-        step === "select" ? (
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-[20px] font-semibold tracking-[-0.02em] text-[#f5f5f7] tabular-nums">
-                {formatUSD(service.price)}
-              </p>
-              <p className="text-[12px] text-[#86868b] tabular-nums">
-                {selectedSlot
-                  ? `${selectedSlot.startTime} – ${selectedSlot.endTime}`
-                  : `Turno de ${service.slot_duration_minutes} min`}
-              </p>
-            </div>
-            <Button
-              size="lg"
-              disabled={!selectedSlot}
-              onClick={() => {
-                setBookingError(null);
-                setStep("summary");
-              }}
-            >
-              Continuar
-            </Button>
-          </div>
-        ) : step === "summary" ? (
-          <div className="space-y-3">
-            {isAuthenticated ? (
-              <Button
-                fullWidth
-                size="lg"
-                loading={submitting}
-                onClick={handleConfirmBooking}
-              >
-                {submitting ? "Enviando solicitud..." : "Confirmar reserva"}
-              </Button>
-            ) : (
-              <>
-                <Button
-                  fullWidth
-                  size="lg"
-                  loading={submitting}
-                  onClick={handleConfirmBooking}
-                >
-                  {submitting ? "Enviando solicitud..." : "Reservar sin crear cuenta"}
-                </Button>
-                <p className="text-center text-[13px] text-[#86868b]">
-                  ¿Ya tienes cuenta?{" "}
-                  <Link
-                    href={`/login?next=${encodeURIComponent(returnPath)}`}
-                    className="bk-ul font-medium"
-                  >
-                    Inicia sesión
-                  </Link>{" "}
-                  o{" "}
-                  <Link
-                    href={`/registro?next=${encodeURIComponent(returnPath)}`}
-                    className="bk-ul font-medium"
-                  >
-                    regístrate
-                  </Link>
-                </p>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-            {PAYMENT_DEMO_ENABLED && selectedSlot && (
-              <Link
-                href={paymentDemoHref({
-                  amount: confirmedPrice ?? service.price,
-                  service: service.name,
-                  business: business.name,
-                  when: `${readableDate}, ${formatPanamaTime(selectedSlot.startIso)}`,
-                })}
-                className="bk-cta h-12 basis-full px-6 text-[15px]"
-              >
-                Continuar al pago (demostración)
-              </Link>
-            )}
-            {isAuthenticated ? (
-              <Link
-                href="/mis-reservas"
-                onClick={onClose}
-                className={`${PAYMENT_DEMO_ENABLED ? "bk-tx inline-flex items-center justify-center rounded-full border border-white/15 text-[#f5f5f7] hover:bg-white/[0.06]" : "bk-cta"} h-12 flex-1 px-6 text-[15px]`}
-              >
-                Ver mis reservas
-              </Link>
-            ) : (
-              <Link
-                href="/registro"
-                onClick={onClose}
-                className={`${PAYMENT_DEMO_ENABLED ? "bk-tx inline-flex items-center justify-center rounded-full border border-white/15 text-[#f5f5f7] hover:bg-white/[0.06]" : "bk-cta"} h-12 flex-1 px-6 text-[15px]`}
-              >
-                Crear cuenta para la próxima
-              </Link>
-            )}
-            <Button variant="secondary" size="lg" onClick={onClose}>
-              Cerrar
-            </Button>
-          </div>
-        )
-      }
-    >
-      {step === "select" && (
-        <div className="bk-step space-y-7 pt-5">
-          {bookingError && (
-            <div
-              role="alert"
-              className="rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[13px] font-medium text-[#ff6961]"
-            >
-              {bookingError}
-            </div>
-          )}
+  const facts = serviceFacts(business, service);
+  const alert = error && (
+    <p role="alert" className="rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[15px] font-medium text-[#ff6961]">
+      {error}
+    </p>
+  );
 
-          {/* Selector de los próximos 14 días (America/Panama) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-[16px] font-semibold tracking-[-0.015em] text-[#f5f5f7]">
-                Elige una fecha
-              </h4>
-              <span className="text-[12px] text-[#86868b]">
-                Próximos 14 días
-              </span>
-            </div>
-
-            <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
-              {days.map((day) => {
-                const active = selectedDate === day.dateStr;
-                return (
-                  <button
-                    key={day.dateStr}
-                    type="button"
-                    onClick={() => handleSelectDate(day.dateStr)}
-                    className={`bk-tx w-[58px] shrink-0 cursor-pointer rounded-[14px] border py-2.5 text-center ${
-                      active
-                        ? "border-transparent bg-[#f5f5f7] text-black"
-                        : "border-white/[0.09] bg-[#1a1a1c] text-[#86868b] hover:bg-[#222225] hover:text-[#f5f5f7]"
-                    }`}
-                  >
-                    <span className="block text-[11px] font-medium capitalize">
-                      {day.isToday ? "Hoy" : day.weekdayShort}
-                    </span>
-                    <strong
-                      className={`mt-0.5 block text-[19px] font-semibold tabular-nums ${
-                        active ? "text-black" : "text-[#f5f5f7]"
-                      }`}
-                    >
-                      {day.dayNumber}
-                    </strong>
-                  </button>
-                );
-              })}
-            </div>
+  if (done) {
+    const when = `${dayPhrase(done.slot.date, today)} a las ${formatMinute(done.slot.minute)}`;
+    const place = [business.name, business.zone, "Panamá"].filter(Boolean).join(", ");
+    const origin = window.location.origin;
+    return (
+      <Sheet open trapFocus onClose={close} title={business.demo ? "Listo, así se siente reservar" : "Solicitud enviada"} subtitle={business.name}>
+        <div ref={doneRef} className="bk-step space-y-6 pt-6">
+          <div className="flex items-center gap-4">
+            <span className="bk-check-pop grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#34c470] text-[#0a2e18]">
+              <CheckIcon className="bk-check-draw h-6 w-6" />
+            </span>
+            <p role="status" className="text-[16px] leading-[1.45] text-[#f5f5f7]/85">
+              {business.demo
+                ? "Es un negocio de demostración: la reserva es de prueba y nadie va a llegar."
+                : `${business.name} la confirma y te avisa${isCustomer ? "" : ` al ${phone.trim()}`}. Pagas en el lugar.`}
+            </p>
           </div>
 
-          {/* Franjas disponibles (solo libres) */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-[16px] font-semibold tracking-[-0.015em] text-[#f5f5f7]">
-                Horarios disponibles
-              </h4>
-              <span className="text-[12px] text-[#86868b]">Hora de Panamá</span>
-            </div>
-
-            {loadingSlots ? (
-              <div className="grid grid-cols-3 gap-2">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-12 animate-pulse rounded-[12px] bg-[#1a1a1c]"
-                  />
-                ))}
+          <dl className="rounded-[20px] border border-white/[0.09] bg-[#161618] p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <dt className="sr-only">Cuándo</dt>
+                <dd className="text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#f5f5f7] tabular-nums">{formatMinute(done.slot.minute)}</dd>
+                <dd className="mt-1 text-[16px] text-[#f5f5f7]/85">{longDate(done.slot.date)}</dd>
               </div>
-            ) : slotsError ? (
-              <Card className="border-[#ff6961]/25 bg-[rgba(255,69,58,0.1)] p-4">
-                <p className="text-[13px] font-medium text-[#ff6961]">
-                  {slotsError}
-                </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => setReloadCounter((c) => c + 1)}
-                >
-                  Reintentar
-                </Button>
-              </Card>
-            ) : availability?.isClosed ? (
-              <Card variant="surface" className="p-6 text-center">
-                <p className="text-[15px] font-semibold text-[#f5f5f7]">
-                  Cerrado este día
-                </p>
-                <p className="mt-1.5 text-[13px] text-[#86868b]">
-                  Este servicio no tiene atención el{" "}
-                  <span className="capitalize">{readableDate}</span>. Elige otra
-                  fecha.
-                </p>
-              </Card>
-            ) : availability && availability.slots.length === 0 ? (
-              <Card variant="surface" className="p-6 text-center">
-                <p className="text-[15px] font-semibold text-[#f5f5f7]">
-                  Sin horarios disponibles
-                </p>
-                <p className="mt-1.5 text-[13px] text-[#86868b]">
-                  No quedan franjas libres para esta fecha. Prueba seleccionando
-                  otro día.
-                </p>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-3 gap-2">
-                {(availability?.slots ?? []).map((slot) => {
-                  const active = selectedSlot?.startIso === slot.startIso;
+              <BookingStatusBadge status="pending" />
+            </div>
+            <div className="mt-4 flex items-end justify-between gap-4 border-t border-white/[0.09] pt-4 text-[16px]">
+              <div>
+                <dt className="sr-only">Qué</dt>
+                <dd className="font-medium text-[#f5f5f7]">{service.name}</dd>
+                <dd className="mt-0.5 text-[15px] text-[#86868b]">
+                  {[facts, business.zone ?? "Panamá"].filter(Boolean).join(", ")}
+                </dd>
+              </div>
+              <div className="shrink-0 text-right">
+                <dt className="sr-only">Precio</dt>
+                <dd className="text-[17px] font-semibold text-[#f5f5f7] tabular-nums">{formatUSD(done.price)}</dd>
+              </div>
+            </div>
+          </dl>
+
+          <div className="grid gap-3">
+            <a
+              href={calendarHref({ title: `${service.name}, ${business.name}`, start: done.start, end: done.end, place, note: isCustomer ? `Reserva hecha en Bookealo: ${origin}/mis-reservas` : `Reserva hecha en Bookealo: ${origin}/reserva/${done.id}` })}
+              className="bk-cta h-12 px-6 text-[16px]"
+            >
+              Agregar al calendario
+            </a>
+            <a
+              href={whatsappHref(`Reservé ${service.name} con ${business.name}, ${when} ${origin}/negocios/${business.id}`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bk-tx inline-flex h-12 items-center justify-center rounded-full border border-white/15 px-6 text-[16px] font-medium text-[#f5f5f7] hover:bg-white/[0.06]"
+            >
+              Compartir por WhatsApp
+            </a>
+          </div>
+
+          <p className="text-[15px] leading-[1.5] text-[#86868b]">
+            La encuentras cuando quieras en{" "}
+            <Link href="/mis-reservas" onClick={closeBooking} className="bk-ul font-medium">
+              {isCustomer ? "Mis reservas" : "Reservas"}
+            </Link>
+            {isCustomer ? ", y desde ahí la puedes cancelar." : ", desde este mismo dispositivo."}
+            {!isCustomer && !business.demo && (business.phone ? ` Si necesitas cambiarla, avísale al ${business.phone}.` : " Si necesitas cambiarla, avísale al negocio.")}
+          </p>
+        </div>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet open trapFocus onClose={close} title={service.name} subtitle={[business.name, business.zone].filter(Boolean).join(", ")}>
+      <form onSubmit={submit} noValidate className="space-y-5 pt-5">
+        <div className="rounded-[20px] border border-white/[0.09] bg-[#161618] p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#f5f5f7] tabular-nums">{slot ? `${dayLabel(slot.date, today)}, ${formatMinute(slot.minute)}` : "Elige una hora"}</p>
+              <p className="mt-1.5 text-[15px] text-[#86868b] tabular-nums">
+                {[facts, slot ? `hasta las ${formatMinute(slot.end)}` : null].filter(Boolean).join(", ").replace(/^./, (first) => first.toUpperCase())}
+              </p>
+            </div>
+            <p className="shrink-0 text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#f5f5f7] tabular-nums">{formatUSD(service.price)}</p>
+          </div>
+          {slot && (
+            <button type="button" onClick={() => setPicking((v) => !v)} aria-expanded={picking} className="bk-hit mt-3 cursor-pointer text-[15px] font-medium text-[#2997ff] hover:underline">
+              {picking ? "Dejar esta hora" : "Cambiar día u hora"}
+            </button>
+          )}
+        </div>
+
+        {/* Si la hora se ocupó, el aviso va antes de las que quedan. */}
+        {!slot && alert}
+
+        {picking && (
+          <div className="bk-step space-y-4">
+            <DayStrip
+              days={days}
+              value={shownDate}
+              open={(d) => (free.get(d)?.length ?? 0) > 0}
+              onChange={(d) => {
+                setDate(d);
+                setError(null);
+              }}
+            />
+            {options.length > 0 ? (
+              <div role="group" aria-label={`Horas libres, ${dayLabel(shownDate, today)}`} className="grid grid-cols-3 gap-2">
+                {options.map((option) => {
+                  const active = slot?.date === option.date && slot.minute === option.minute;
                   return (
                     <button
-                      key={slot.startIso}
+                      key={option.minute}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
-                        setSelectedSlot(slot);
-                        setBookingError(null);
+                        setSlot(option);
+                        setPicking(false);
+                        setError(null);
                       }}
-                      className={`bk-tx cursor-pointer rounded-[12px] border py-3 text-center text-[14px] font-medium tabular-nums ${
-                        active
-                          ? "border-transparent bg-[#0071e3] text-white"
-                          : "border-white/[0.09] bg-[#1a1a1c] text-[#f5f5f7] hover:border-white/20 hover:bg-[#222225]"
-                      }`}
+                      className={`bk-tx h-12 cursor-pointer rounded-[12px] border text-[15px] font-medium tabular-nums ${active ? "border-transparent bg-[#0071e3] text-white" : "border-white/[0.09] bg-[#1a1a1c] text-[#f5f5f7] hover:border-white/20 hover:bg-[#222225]"}`}
                     >
-                      {slot.startTime}
+                      {formatMinute(option.minute)}
                     </button>
                   );
                 })}
               </div>
+            ) : (
+              <p className="text-[15px] text-[#86868b]">{ready ? `No quedan horas libres ${dayPhrase(shownDate, today)}. Prueba con otro día.` : "Buscando horas libres…"}</p>
             )}
           </div>
-        </div>
-      )}
+        )}
 
-      {step === "summary" && selectedSlot && (
-        <div className="bk-step space-y-6 pt-5">
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => {
-              setBookingError(null);
-              setStep("select");
-            }}
-            className="bk-tx inline-flex cursor-pointer items-center gap-1 text-[14px] text-[#86868b] hover:text-[#f5f5f7] disabled:opacity-50"
-          >
-            <ChevronLeftIcon className="h-4 w-4" />
-            Cambiar fecha u horario
-          </button>
-
-          <div>
-            <h4 className="text-[22px] font-semibold tracking-[-0.025em] text-[#f5f5f7]">
-              Resumen de tu reserva
-            </h4>
-            <p className="mt-1 text-[13px] text-[#86868b]">
-              Revisa los detalles antes de enviar tu solicitud.
-            </p>
-          </div>
-
-          {bookingError && (
-            <div
-              role="alert"
-              className="rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[13px] font-medium text-[#ff6961]"
-            >
-              {bookingError}
-            </div>
-          )}
-
-          <Card variant="surface" className="divide-y divide-white/[0.08] px-4 text-[14px]">
-            <div className="flex items-start justify-between gap-3 py-3.5">
-              <span className="text-[#86868b]">Negocio</span>
-              <span className="text-right font-medium text-[#f5f5f7]">
-                {business.name}
-              </span>
-            </div>
-            <div className="flex items-start justify-between gap-3 py-3.5">
-              <span className="text-[#86868b]">Servicio</span>
-              <span className="text-right font-medium text-[#f5f5f7]">
-                {service.name}
-              </span>
-            </div>
-            <div className="flex items-start justify-between gap-3 py-3.5">
-              <span className="inline-flex items-center gap-1.5 text-[#86868b]">
-                <CalendarIcon className="h-4 w-4" />
-                Fecha
-              </span>
-              <span className="text-right font-medium capitalize text-[#f5f5f7]">
-                {readableDate}
-              </span>
-            </div>
-            <div className="flex items-start justify-between gap-3 py-3.5">
-              <span className="inline-flex items-center gap-1.5 text-[#86868b]">
-                <ClockIcon className="h-4 w-4" />
-                Horario
-              </span>
-              <span className="text-right font-medium text-[#f5f5f7] tabular-nums">
-                {formatPanamaTime(selectedSlot.startIso)} –{" "}
-                {formatPanamaTime(selectedSlot.endIso)} (
-                {service.slot_duration_minutes} min)
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-4">
-              <span className="font-medium text-[#f5f5f7]">
-                Total a pagar en el lugar
-              </span>
-              <span className="text-[20px] font-semibold tracking-[-0.02em] text-[#f5f5f7] tabular-nums">
-                {formatUSD(service.price)}
-              </span>
-            </div>
-          </Card>
-
-          {!isAuthenticated && (
-            <div className="space-y-3">
+        {isStaff ? (
+          <p className="rounded-[16px] border border-[#ffa530]/25 bg-[rgba(255,159,10,0.1)] px-5 py-3.5 text-[15px] text-[#ffa530]">Entraste con una cuenta de negocio. Para reservar, usa una cuenta de cliente o reserva sin cuenta.</p>
+        ) : slot ? (
+          isCustomer ? (
+            <p className="text-[15px] text-[#86868b]">Reservas como {session.name}.</p>
+          ) : (
+            <div className="grid gap-4 min-[560px]:grid-cols-2">
               <div>
-                <h5 className="text-[16px] font-semibold tracking-[-0.015em] text-[#f5f5f7]">Tus datos</h5>
-                <p className="mt-0.5 text-[13px] text-[#86868b]">
-                  Sin crear cuenta. El negocio los usa para confirmar tu reserva.
-                </p>
+                <label htmlFor={`${ids}-name`} className={LABEL}>
+                  Tu nombre
+                </label>
+                <input ref={nameRef} id={`${ids}-name`} name="name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={FIELD} />
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label htmlFor="guest-name" className="block text-[13px] font-medium text-[#f5f5f7]/80">
-                    Nombre
-                  </label>
-                  <input
-                    id="guest-name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    required
-                    maxLength={80}
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                    className="h-12 w-full rounded-[14px] border border-white/[0.09] bg-[#1a1a1c] px-4 text-[16px] text-[#f5f5f7] placeholder-[#86868b] outline-none focus:border-white/25"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor="guest-phone" className="block text-[13px] font-medium text-[#f5f5f7]/80">
-                    Teléfono o WhatsApp
-                  </label>
-                  <input
-                    id="guest-phone"
-                    name="tel"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                    maxLength={30}
-                    placeholder="6000-0000"
-                    value={guestPhone}
-                    onChange={(e) => setGuestPhone(e.target.value)}
-                    className="h-12 w-full rounded-[14px] border border-white/[0.09] bg-[#1a1a1c] px-4 text-[16px] text-[#f5f5f7] placeholder-[#86868b] outline-none focus:border-white/25"
-                  />
-                </div>
+              <div>
+                <label htmlFor={`${ids}-phone`} className={LABEL}>
+                  WhatsApp o teléfono
+                </label>
+                <input id={`${ids}-phone`} name="tel" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="done" maxLength={20} placeholder="6000-0000" value={phone} onChange={(e) => setPhone(prettyPhone(e.target.value))} className={`${FIELD} tabular-nums`} />
               </div>
               {/* Campo trampa para bots: oculto para personas y lectores de pantalla. */}
               <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-                <label htmlFor="guest-website">Sitio web</label>
-                <input
-                  id="guest-website"
-                  name="website"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={guestTrap}
-                  onChange={(e) => setGuestTrap(e.target.value)}
-                />
+                <label htmlFor={`${ids}-site`}>Sitio web</label>
+                <input id={`${ids}-site`} name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
               </div>
-              <p className="text-[12px] leading-[1.45] text-[#86868b]">
-                Al reservar aceptas los{" "}
-                <Link href="/terminos" className="bk-ul">
-                  Términos
+            </div>
+          )
+        ) : null}
+
+        {slot && alert}
+
+        {!isStaff && slot && (
+          <>
+            <Button type="submit" size="lg" fullWidth loading={sending} className="!h-[52px] !text-[17px]">
+              {sending ? "Reservando…" : `Reservar por ${formatUSD(service.price)}`}
+            </Button>
+            <div className="space-y-3 text-[14px] leading-[1.5] text-[#86868b]">
+              <p>
+                {business.demo ? "Negocio de demostración: la reserva es de prueba." : "Pagas en el lugar. El negocio confirma tu solicitud."}
+                {business.policy ? ` ${business.policy}` : ""} Al reservar aceptas los{" "}
+                <Link href="/terminos" onClick={closeBooking} className="bk-ul">
+                  términos
                 </Link>{" "}
                 y la{" "}
-                <Link href="/privacidad" className="bk-ul">
-                  Privacidad
+                <Link href="/privacidad" onClick={closeBooking} className="bk-ul">
+                  privacidad
                 </Link>
                 .
               </p>
+              {!isCustomer && (
+                <p>
+                  ¿Ya tienes cuenta?{" "}
+                  <Link href={`/login?next=${encodeURIComponent(`/negocios/${business.id}?reservar=${service.id}&fecha=${slot.date}&hora=${minuteToClock(slot.minute)}`)}`} onClick={closeBooking} className="bk-ul">
+                    Inicia sesión
+                  </Link>
+                </p>
+              )}
             </div>
-          )}
-
-          <div className="border-t border-white/[0.09] pt-4">
-            <p className="text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
-              Política de cancelación
-            </p>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#86868b]">
-              {business.cancellation_policy?.trim() ||
-                (isAuthenticated
-                  ? "Puedes cancelar desde Mis reservas. Para cambios de última hora contacta directamente al negocio."
-                  : "Para cambiar o cancelar, contacta directamente al negocio.")}
-            </p>
-          </div>
-
-          <p className="text-[13px] text-[#86868b]">
-            Tu reserva quedará en estado{" "}
-            <strong className="font-medium text-[#f5f5f7]">Pendiente</strong>{" "}
-            hasta que el negocio la confirme.
-          </p>
-        </div>
-      )}
-
-      {step === "confirmed" && selectedSlot && (
-        <div className="bk-step space-y-6 pt-8 text-center">
-          <div className="bk-check-pop mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#0071e3] text-white">
-            <CheckIcon className="bk-check-draw h-7 w-7" />
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#f5f5f7]">
-              Solicitud enviada, esperando confirmación del negocio
-            </h4>
-            {isAuthenticated ? (
-              <p className="text-[14px] leading-relaxed text-[#86868b]">
-                Puedes consultar el estado o cancelar tu solicitud en cualquier
-                momento desde{" "}
-                <strong className="font-medium text-[#f5f5f7]">
-                  Mis reservas
-                </strong>
-                .
-              </p>
-            ) : (
-              <p className="text-[14px] leading-relaxed text-[#86868b]">
-                Guarda esta pantalla. El negocio te contactará al{" "}
-                <strong className="font-medium text-[#f5f5f7] tabular-nums">{guestPhone.trim()}</strong> para
-                confirmar.{" "}
-                {business.phone
-                  ? `Para cambiar o cancelar, llama al ${business.phone}.`
-                  : "Para cambiar o cancelar, contacta directamente al negocio."}
-              </p>
-            )}
-          </div>
-
-          <Card variant="surface" className="space-y-2 p-5 text-left text-[14px]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-[#f5f5f7]">
-                {service.name}
-              </span>
-              <BookingStatusBadge status="pending" />
-            </div>
-            <p className="text-[13px] text-[#86868b]">{business.name}</p>
-            <p className="text-[13px] capitalize text-[#f5f5f7]/80 tabular-nums">
-              {readableDate} · {formatPanamaTime(selectedSlot.startIso)} –{" "}
-              {formatPanamaTime(selectedSlot.endIso)}
-            </p>
-            <p className="pt-2 text-[17px] font-semibold text-[#f5f5f7] tabular-nums">
-              {formatUSD(confirmedPrice ?? service.price)}{" "}
-              <span className="text-[12px] font-normal text-[#86868b]">
-                (pago en el lugar)
-              </span>
-            </p>
-          </Card>
-        </div>
-      )}
+          </>
+        )}
+      </form>
     </Sheet>
   );
 }

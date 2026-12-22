@@ -37,7 +37,7 @@ export function BusinessGallery({ media, businessName }: { media: BusinessMediaR
                   loading: "lazy",
                   style: { width: "100%", height: "380px", backgroundColor: "#161618" },
                 })}
-                <figcaption className="px-4 py-3 text-[13px] text-[#86868b]">
+                <figcaption className="px-4 py-3 text-[14px] text-[#86868b]">
                   {model.title ?? "Modelo 3D"} · Arrastra para girar
                 </figcaption>
               </figure>

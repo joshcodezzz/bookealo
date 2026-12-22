@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createOwnerBookingAction } from "@/actions/owner-bookings";
-import type { BookingDayOption } from "@/components/booking/BookingSheet";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -11,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { Sheet } from "@/components/ui/Sheet";
 import type { AvailabilityResult, AvailableSlot } from "@/lib/availability";
 import { formatUSD } from "@/lib/currency";
-import { buildPanamaISO, formatPanamaDateLong } from "@/lib/dates";
+import { buildPanamaISO, formatPanamaDateLong, type BookingDayOption } from "@/lib/dates";
 import type { ServiceRow } from "@/types/database";
 
 type OwnerBookingSheetProps = {
@@ -356,7 +355,7 @@ export function OwnerBookingSheet({
                 </p>
                 <p className="mt-1 text-[12px] text-[#86868b]">
                   No hay horario abierto para{" "}
-                  <span className="capitalize">{readableDate}</span>.
+                  {readableDate}.
                 </p>
               </Card>
             ) : availability && availability.slots.length === 0 ? (

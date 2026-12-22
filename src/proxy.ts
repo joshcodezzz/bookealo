@@ -1,19 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  MARKDOWN_PATH_HEADER,
-  classifyMarkdownPath,
-  prefersMarkdown,
-  variesOnAccept,
-} from "@/lib/agent/markdown";
+import { MARKDOWN_PATH_HEADER, classifyMarkdownPath, prefersMarkdown } from "@/lib/agent/markdown";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const method = request.method;
 
   // Agentes que piden Markdown (Accept: text/markdown) reciben la versión en Markdown de la página
   // pública, o un 404 en Markdown si la ruta no existe. La dirección no cambia.
-  if ((method === "GET" || method === "HEAD") && prefersMarkdown(request.headers.get("accept"))) {
+  if ((request.method === "GET" || request.method === "HEAD") && prefersMarkdown(request.headers.get("accept"))) {
     const route = classifyMarkdownPath(pathname);
     if (route.kind !== "html") {
       const target = new URL("/api/agent/markdown", request.url);
@@ -25,25 +19,25 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  const response = await updateSession(request);
-  // La misma dirección puede responder HTML o Markdown según Accept: las cachés deben saberlo.
-  if (variesOnAccept(pathname) && !response.headers.has("location")) {
-    const vary = response.headers.get("vary");
-    if (!vary || !/(^|,)\s*accept\s*(,|$)/i.test(vary)) {
-      response.headers.set("Vary", vary ? `${vary}, Accept` : "Accept");
-    }
-  }
-  return response;
+  return updateSession(request);
 }
 
+/**
+ * Solo pasa por aquí lo que lo necesita: pantallas con sesión y agentes que piden Markdown. Las páginas
+ * públicas salen directo de la red de entrega, sin despertar al servidor.
+ */
 export const config = {
   matcher: [
-    /*
-     * Ejecuta proxy en todas las rutas salvo archivos estáticos e imágenes:
-     * - _next/static
-     * - _next/image
-     * - favicon.ico y extensiones estáticas comunes
-     */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/login",
+    "/registro",
+    "/mis-reservas/:path*",
+    "/perfil/:path*",
+    "/mensajes/:path*",
+    "/panel/:path*",
+    "/admin/:path*",
+    {
+      source: "/((?!_next/|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2|js|css|map)$).*)",
+      has: [{ type: "header", key: "accept", value: ".*text/(?:x-)?markdown.*" }],
+    },
   ],
 };

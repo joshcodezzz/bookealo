@@ -85,7 +85,7 @@ export default async function MensajesPage() {
                       </p>
                     </div>
                     {c.last_message_at && (
-                      <p className="shrink-0 text-right text-[12px] text-[#86868b] tabular-nums">
+                      <p className="shrink-0 text-right text-[14px] text-[#86868b] tabular-nums">
                         {formatPanamaDate(c.last_message_at)}
                         <br />
                         {formatPanamaTime(c.last_message_at)}

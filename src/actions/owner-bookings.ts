@@ -8,6 +8,7 @@ import {
 } from "@/lib/availability";
 import { getAuthContext } from "@/lib/auth";
 import { translateError } from "@/lib/errors";
+import { markCatalogStale } from "@/lib/refresh-catalog";
 import { getOwnerBusinessAndServices } from "@/lib/owner";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -109,6 +110,7 @@ export async function updateOwnerBookingStatusAction(
   }
 
   revalidatePath("/panel");
+  markCatalogStale();
   return { ok: true };
 }
 
@@ -270,5 +272,6 @@ export async function createOwnerBookingAction(input: {
   }
 
   revalidatePath("/panel");
+  markCatalogStale();
   return { ok: true };
 }

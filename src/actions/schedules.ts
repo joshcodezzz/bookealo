@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth";
 import { DAY_NAMES_FULL, timeToMinutes } from "@/lib/dates";
 import { translateError } from "@/lib/errors";
+import { refreshCatalog } from "@/lib/refresh-catalog";
 import { getOwnerBusinessAndServices } from "@/lib/owner";
 import { createClient } from "@/lib/supabase/server";
 
@@ -174,6 +175,6 @@ export async function saveServiceSchedulesAction(
 
   revalidatePath("/panel/horarios");
   revalidatePath("/panel");
-  revalidatePath(`/negocios/${business.id}`);
+  refreshCatalog();
   return { ok: true };
 }

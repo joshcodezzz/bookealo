@@ -522,6 +522,18 @@ export type Database = {
         };
         Returns: BusySlotRow[];
       };
+      get_public_catalog: {
+        Args: { p_days?: number };
+        Returns: Json;
+      };
+      get_guest_booking: {
+        Args: { p_id: string };
+        Returns: Json;
+      };
+      cancel_guest_booking: {
+        Args: { p_id: string };
+        Returns: string;
+      };
       get_business_booking_counts: {
         Args: {
           p_since: string;

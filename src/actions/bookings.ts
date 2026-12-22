@@ -9,6 +9,7 @@ import {
 } from "@/lib/availability";
 import { getAuthContext } from "@/lib/auth";
 import { translateError } from "@/lib/errors";
+import { markCatalogStale } from "@/lib/refresh-catalog";
 import { createClient } from "@/lib/supabase/server";
 
 export type CreateBookingResult =
@@ -135,6 +136,7 @@ export async function createCustomerBookingAction(input: {
   }
 
   revalidatePath("/mis-reservas");
+  markCatalogStale();
   return {
     ok: true,
     booking,
@@ -237,6 +239,7 @@ export async function createGuestBookingAction(input: {
     };
   }
 
+  markCatalogStale();
   return {
     ok: true,
     booking: {
@@ -314,5 +317,6 @@ export async function cancelCustomerBookingAction(
   }
 
   revalidatePath("/mis-reservas");
+  markCatalogStale();
   return { ok: true };
 }

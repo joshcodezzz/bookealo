@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth";
 import { isBusinessCategory } from "@/lib/categories";
 import { translateError } from "@/lib/errors";
+import { refreshCatalog } from "@/lib/refresh-catalog";
 import { MEDIA_BUCKET, getMediaFormat, isOwnMediaUrl } from "@/lib/media";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -130,7 +131,7 @@ export async function createListingAction(
     }
   }
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
   return { ok: true, data: { businessId: business.id } };
 }
@@ -174,9 +175,8 @@ export async function addBusinessMediaAction(
     }
   }
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }
 
@@ -200,9 +200,8 @@ export async function deleteBusinessMediaAction(mediaId: string): Promise<AdminA
   // Si era la portada, se quita para que no quede un enlace roto.
   await supabase.from("businesses").update({ cover_image_url: null }).eq("id", media.business_id).eq("cover_image_url", media.url);
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${media.business_id}`);
   return { ok: true };
 }
 
@@ -215,9 +214,8 @@ export async function setCoverImageAction(businessId: string, url: string): Prom
   const { error } = await supabase.from("businesses").update({ cover_image_url: url }).eq("id", businessId);
   if (error) return { ok: false, error: translateError(error.message) };
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }
 
@@ -251,9 +249,8 @@ export async function updateListingAction(
   if (error) return { ok: false, error: translateError(error.message) };
   if (!data || data.length === 0) return { ok: false, error: "No encontramos ese negocio." };
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }
 
@@ -271,9 +268,8 @@ export async function setListingActiveAction(businessId: string, isActive: boole
   if (error) return { ok: false, error: translateError(error.message) };
   if (!data || data.length === 0) return { ok: false, error: "No encontramos ese negocio." };
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }
 
@@ -294,8 +290,8 @@ export async function assignOwnerAction(businessId: string, email: string): Prom
     return { ok: false, error: error.message || "No se pudo asignar el dueño." };
   }
 
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }
 
@@ -308,8 +304,7 @@ export async function setFeaturedAction(businessId: string, days: 0 | 30): Promi
   const { error } = await supabase.rpc("admin_set_featured", { p_business: businessId, p_days: days });
   if (error) return { ok: false, error: translateError(error.message) };
 
-  revalidatePath("/");
+  refreshCatalog();
   revalidatePath("/admin");
-  revalidatePath(`/negocios/${businessId}`);
   return { ok: true };
 }

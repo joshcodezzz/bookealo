@@ -1,286 +1,122 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  BusinessServicesSection,
-  type ServiceWithSchedules,
-} from "@/components/businesses/BusinessServicesSection";
-import { startConversationAction } from "@/actions/chat";
+import { BackLink, MessageButton } from "@/components/businesses/BusinessLinks";
 import { BusinessGallery } from "@/components/businesses/BusinessGallery";
+import { BusinessServicesSection } from "@/components/businesses/BusinessServicesSection";
 import { FeaturedSuggestions } from "@/components/businesses/FeaturedSuggestions";
+import { NextOpeningCard } from "@/components/businesses/NextOpeningCard";
 import { Artwork } from "@/components/ui/Artwork";
-import { Button } from "@/components/ui/Button";
-import { ChatIcon, ChevronLeftIcon, ExternalLinkIcon } from "@/components/ui/Icons";
-import { getAuthContext } from "@/lib/auth";
-import { formatPanamaTime, getNextPanamaDays } from "@/lib/dates";
-import { findNextAvailableSlot } from "@/lib/next-slot";
-import { createClient } from "@/lib/supabase/server";
-import { resolveCategory } from "@/lib/categories";
-import { parseAmenities, type ScheduleRow } from "@/types/database";
+import { ExternalLinkIcon } from "@/components/ui/Icons";
+import { businessJsonLd, serializeJsonLd } from "@/lib/agent/jsonld";
+import { objectName } from "@/lib/art";
+import { getCatalog } from "@/lib/catalog";
+import { sliceCatalog } from "@/lib/catalog-types";
+import { CATEGORIES } from "@/lib/categories";
+import { getBusinessMedia } from "@/lib/media-public";
 
-function isSafeHttpUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
-  } catch {
-    return false;
-  }
+// Estática y compartida por todos: la hora, la sesión y las horas libres se resuelven en el navegador.
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const { businesses } = await getCatalog();
+  return businesses.map((b) => ({ id: b.id }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const supabase = await createClient();
-  const { data: business } = await supabase
-    .from("businesses")
-    .select("name, zone")
-    .eq("id", id)
-    .eq("is_active", true)
-    .maybeSingle();
+async function find(id: string) {
+  const catalog = await getCatalog();
+  // Si la base no responde, es un error pasajero: no se guarda un «no existe» falso.
+  if (catalog.error) throw new Error(catalog.error);
+  return { catalog, business: catalog.businesses.find((b) => b.id === id) ?? null };
+}
 
-  if (!business) {
-    return { title: "Negocio no encontrado" };
-  }
-
+export async function generateMetadata({ params }: PageProps<"/negocios/[id]">): Promise<Metadata> {
+  const { business } = await find((await params).id);
+  if (!business) return { title: "Negocio no encontrado" };
+  const where = business.zone ? `${business.zone}, Panamá` : "Panamá";
+  const description = business.services.length
+    ? `Reserva en ${business.name}, ${where}: ${business.services.slice(0, 3).map((s) => s.name.toLowerCase()).join(", ")}. Precios y horas libres a la vista.`
+    : `${business.name}, ${where}.`;
   return {
-    title: business.name,
-    description: business.zone
-      ? `Reserva en ${business.name} (${business.zone}) con Bookealo.`
-      : `Reserva en ${business.name} con Bookealo.`,
+    title: `${business.name}, ${CATEGORIES[business.category].label} en ${business.zone ?? "Panamá"}`,
+    description,
+    alternates: { canonical: `/negocios/${business.id}` },
+    openGraph: { type: "website", url: `/negocios/${business.id}`, title: business.name, description, ...(business.cover && !objectName(business.cover) ? { images: [{ url: business.cover }] } : {}) },
+    // Los negocios de demostración son ficticios: no van a los buscadores.
+    ...(business.demo ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
-export default async function BusinessDetailPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{
-    reservar?: string | string[];
-    fecha?: string | string[];
-    hora?: string | string[];
-  }>;
-}) {
-  const [{ id }, resolvedSearchParams, supabase, auth] = await Promise.all([
-    params,
-    searchParams,
-    createClient(),
-    getAuthContext(),
-  ]);
+const BLOCK_TITLE = "text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#f5f5f7]";
+const BLOCK_TEXT = "mt-3 text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]";
+/** Reseñas de uso reales: solo se dicen cuando el número ya significa algo. */
+const SOCIAL_PROOF_MIN = 10;
 
-  const { data: business } = await supabase
-    .from("businesses")
-    .select(
-      "id, name, zone, maps_url, phone, cover_image_url, amenities, cancellation_policy, is_active, owner_id, category, description",
-    )
-    .eq("id", id)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (!business) {
-    notFound();
-  }
-
-  const { data: services } = await supabase
-    .from("services")
-    .select(
-      "id, business_id, name, price, slot_duration_minutes, is_roofed, is_active",
-    )
-    .eq("business_id", business.id)
-    .eq("is_active", true)
-    .order("created_at", { ascending: true });
-
-  const serviceList = services ?? [];
-  const serviceIds = serviceList.map((service) => service.id);
-
-  const schedulesByService = new Map<string, ScheduleRow[]>();
-  if (serviceIds.length > 0) {
-    const { data: schedules } = await supabase
-      .from("schedules")
-      .select("id, service_id, day_of_week, open_time, close_time, is_closed")
-      .in("service_id", serviceIds);
-
-    (schedules ?? []).forEach((schedule) => {
-      const list = schedulesByService.get(schedule.service_id) ?? [];
-      list.push(schedule);
-      schedulesByService.set(schedule.service_id, list);
-    });
-  }
-
-  const servicesWithSchedules: ServiceWithSchedules[] = serviceList.map(
-    (service) => ({
-      id: service.id,
-      name: service.name,
-      price: Number(service.price),
-      slot_duration_minutes: service.slot_duration_minutes,
-      is_roofed: service.is_roofed,
-      schedules: schedulesByService.get(service.id) ?? [],
-    }),
-  );
-
-  const amenities = parseAmenities(business.amenities);
-  const safeMapsUrl = isSafeHttpUrl(business.maps_url)
-    ? business.maps_url
-    : null;
-  const next14Days = getNextPanamaDays(14);
-
-  // Próximo turno libre de cualquier servicio, buscando hasta una semana adelante.
-  // Si la búsqueda falla, la página se muestra sin la sugerencia.
-  const nextSlotRaw = await findNextAvailableSlot(
-    supabase,
-    servicesWithSchedules,
-    next14Days.slice(0, 7).map((d) => d.dateStr),
-  ).catch(() => null);
-  const nextSlotDay = nextSlotRaw ? next14Days.find((d) => d.dateStr === nextSlotRaw.dateStr) : undefined;
-  const nextSlotDayIndex = nextSlotRaw ? next14Days.findIndex((d) => d.dateStr === nextSlotRaw.dateStr) : -1;
-  const nextSlot =
-    nextSlotRaw && nextSlotDay
-      ? {
-          serviceId: nextSlotRaw.serviceId,
-          dateStr: nextSlotRaw.dateStr,
-          startTime: nextSlotRaw.startTime,
-          // Se formatea en el servidor para evitar diferencias al hidratar.
-          dayLabel:
-            nextSlotDayIndex === 0
-              ? "Hoy"
-              : nextSlotDayIndex === 1
-                ? "Mañana"
-                : `${nextSlotDay.weekdayFull.charAt(0).toUpperCase()}${nextSlotDay.weekdayFull.slice(1)} ${nextSlotDay.dayNumber}`,
-          timeLabel: formatPanamaTime(nextSlotRaw.startIso),
-        }
-      : null;
-
-  const firstParam = (val: string | string[] | undefined) =>
-    Array.isArray(val) ? (val[0] ?? null) : (val ?? null);
-
-  // El chat solo se ofrece si el negocio tiene un dueño que pueda responder, y a clientes o visitantes.
-  const viewerRole = auth.profile?.role ?? null;
-  const canChat = Boolean(business.owner_id) && (viewerRole === null || viewerRole === "customer");
-
-  // Galería (fotos, videos, modelos 3D). Si la tabla aún no existe, simplemente no se muestra.
-  const { data: mediaRows } = await supabase
-    .from("business_media")
-    .select("id, business_id, kind, storage_path, url, title, position, created_at")
-    .eq("business_id", business.id)
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: true });
-  const galleryMedia = mediaRows ?? [];
+export default async function BusinessPage({ params }: PageProps<"/negocios/[id]">) {
+  const { id } = await params;
+  const { catalog: full, business } = await find(id);
+  if (!business) notFound();
+  const catalog = sliceCatalog(full, (b) => b.category === business.category);
+  const media = await getBusinessMedia(business.id);
 
   return (
     <div>
-      {/* Breadcrumb */}
-      <Link
-        href="/"
-        className="bk-rise bk-tx inline-flex items-center gap-1.5 text-[14px] text-[#86868b] hover:text-[#f5f5f7]"
-      >
-        <ChevronLeftIcon className="h-4 w-4" />
-        Negocios
-      </Link>
+      {business.demo || business.listedOnly ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(businessJsonLd(business)) }} />}
+      <BackLink />
 
-      {/* Header editorial */}
-      <header
-        className="bk-rise mt-8 max-w-[760px] min-[900px]:mt-10"
-        style={{ animationDelay: "80ms" }}
-      >
-        {business.zone && (
-          <p className="text-[16px] font-medium tracking-[0.01em] text-[#86868b] min-[900px]:text-[18px]">
-            {business.zone}
+      {/* En el teléfono, la primera pantalla es el nombre, la próxima hora libre y la foto; el texto viene después. */}
+      <div className="mt-6 flex flex-col min-[900px]:mt-9">
+        <header className="bk-rise" style={{ animationDelay: "80ms" }}>
+          <p className="text-[16px] font-medium text-[#86868b] min-[900px]:text-[18px]">
+            {CATEGORIES[business.category].label} en {business.zone ?? "Panamá"}
           </p>
-        )}
+          <h1 className="mt-2 max-w-[860px] text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-[#f5f5f7] min-[900px]:text-[72px]">{business.name}</h1>
+        </header>
 
-        <h1 className="mt-2.5 text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] text-[#f5f5f7] min-[900px]:text-[72px]">
-          {business.name}
-        </h1>
+        {business.services.length > 0 && <NextOpeningCard catalog={catalog} business={business} className="mt-6 min-[900px]:order-2 min-[900px]:mt-9" />}
 
-        {business.description && (
-          <p className="mt-5 whitespace-pre-line text-[17px] leading-[1.5] text-[#f5f5f7]/85 min-[900px]:text-[19px]">
-            {business.description}
-          </p>
-        )}
+        <div className="group relative isolate mt-6 h-[240px] overflow-hidden rounded-[24px] min-[640px]:h-[340px] min-[900px]:order-3 min-[900px]:mt-14 min-[900px]:h-[400px]">
+          <Artwork src={business.cover} alt={`Portada de ${business.name}`} category={business.category} size="cover" priority />
+          {business.owned && <MessageButton businessId={business.id} />}
+        </div>
 
-        {amenities.length > 0 && (
-          <p className="mt-5 text-[16px] text-[#86868b] min-[900px]:text-[18px]">
-            {amenities.join(" · ")}
-          </p>
-        )}
-
-        {(business.phone || safeMapsUrl) && (
-          <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3 text-[15px] min-[900px]:mt-8">
-            {business.phone && (
-              <a
-                href={`tel:${business.phone.replace(/\s+/g, "")}`}
-                className="bk-ul bk-tx tabular-nums"
-              >
-                {business.phone}
-              </a>
-            )}
-            {safeMapsUrl && (
-              <a
-                href={safeMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bk-ul bk-tx inline-flex items-center gap-1.5"
-              >
-                <span>Ver en Google Maps</span>
-                <ExternalLinkIcon className="h-3.5 w-3.5" />
-              </a>
-            )}
-          </div>
-        )}
-      </header>
-
-      {/* Portada independiente */}
-      <div
-        className="group bk-rise relative isolate mt-12 h-[240px] overflow-hidden rounded-[24px] sm:h-[340px] min-[900px]:mt-20 min-[900px]:h-[460px]"
-        style={{ animationDelay: "60ms" }}
-      >
-        <Artwork
-          src={business.cover_image_url}
-          alt={`Carátula de ${business.name}`}
-          seed={business.id}
-          size="cover"
-          className="rounded-none"
-        />
-        {canChat && (
-          <form
-            action={startConversationAction.bind(null, business.id)}
-            className="absolute bottom-4 left-4 z-20 min-[900px]:bottom-6 min-[900px]:left-6"
-          >
-            <Button type="submit" variant="glass" size="lg">
-              <ChatIcon className="h-[18px] w-[18px]" />
-              Escribir al negocio
-            </Button>
-          </form>
-        )}
+        <div className="mt-7 max-w-[760px] min-[900px]:order-1 min-[900px]:mt-5">
+          {business.demo && <p className="mb-4 rounded-[16px] bg-[#1d1d1f] px-5 py-3.5 text-[15px] leading-[1.45] text-[#f5f5f7]/85">Negocio de demostración: es ficticio. Puedes probar la reserva completa y nadie va a llegar.</p>}
+          {business.description && <p className="whitespace-pre-line text-[17px] leading-[1.5] text-[#f5f5f7]/85 min-[900px]:text-[19px]">{business.description}</p>}
+          {business.amenities.length > 0 && <p className="mt-4 text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]">{business.amenities.join(", ")}.</p>}
+          {business.recent >= SOCIAL_PROOF_MIN && <p className="mt-2 text-[16px] text-[#86868b] tabular-nums">{business.recent} reservas en los últimos 30 días.</p>}
+          {(business.phone || business.maps) && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-[16px]">
+              {business.phone && (
+                <a href={`tel:${business.phone.replace(/[^\d+]/g, "")}`} className="bk-ul bk-tx bk-hit tabular-nums">
+                  {business.phone}
+                </a>
+              )}
+              {business.maps && (
+                <a href={business.maps} target="_blank" rel="noopener noreferrer" className="bk-ul bk-tx bk-hit inline-flex items-center gap-1.5">
+                  Cómo llegar
+                  <ExternalLinkIcon className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {galleryMedia.length > 0 && (
-        <div className="bk-rise mt-16 min-[900px]:mt-24" style={{ animationDelay: "200ms" }}>
-          <BusinessGallery media={galleryMedia} businessName={business.name} />
+      {media.length > 0 && (
+        <div className="mt-16 min-[900px]:mt-24">
+          <BusinessGallery media={media} businessName={business.name} />
         </div>
       )}
 
-      {serviceList.length === 0 && !business.owner_id ? (
+      {business.listedOnly ? (
         /* Ficha informativa: nadie administra este negocio aquí y no hay nada que reservar. */
-        <section
-          aria-labelledby="bk-sin-reservas"
-          className="bk-rise mt-16 rounded-[28px] bg-[#1d1d1f] p-7 min-[900px]:mt-24 min-[900px]:p-10"
-          style={{ animationDelay: "200ms" }}
-        >
-          <h2
-            id="bk-sin-reservas"
-            className="text-[24px] font-semibold leading-[1.17] tracking-[-0.012em] text-[#f5f5f7] min-[900px]:text-[28px]"
-          >
+        <section aria-labelledby="bk-sin-reservas" className="mt-16 rounded-[28px] bg-[#1d1d1f] p-7 min-[900px]:mt-24 min-[900px]:p-10">
+          <h2 id="bk-sin-reservas" className="text-[24px] font-semibold leading-[1.17] tracking-[-0.012em] text-[#f5f5f7] min-[900px]:text-[28px]">
             Este negocio todavía no recibe reservas en Bookealo.
           </h2>
           <p className="mt-3 max-w-[620px] text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]">
-            Esta ficha se creó con información pública. El negocio no la ha reclamado y, por ahora,
-            no tiene relación con Bookealo. Para reservar, contáctalo directamente.
+            Esta ficha se creó con información pública. El negocio no la ha reclamado y, por ahora, no tiene relación con Bookealo. Para reservar, contáctalo directamente.
           </p>
           <p className="mt-6 text-[16px] text-[#f5f5f7] min-[900px]:text-[17px]">
             ¿Es tu negocio?{" "}
@@ -291,66 +127,24 @@ export default async function BusinessDetailPage({
         </section>
       ) : (
         <>
-      {/* Servicios activos + flujo de reserva interactivo */}
-      {/* Sin animación en este contenedor: la hoja de reserva vive dentro y es de posición fija. */}
-      <div className="mt-16 min-[900px]:mt-32">
-        <BusinessServicesSection
-          business={{
-            id: business.id,
-            name: business.name,
-            zone: business.zone,
-            cancellation_policy: business.cancellation_policy,
-            phone: business.phone,
-          }}
-          services={servicesWithSchedules}
-          days={next14Days}
-          userRole={auth.profile?.role ?? null}
-          initialServiceId={firstParam(resolvedSearchParams.reservar)}
-          initialDateStr={firstParam(resolvedSearchParams.fecha)}
-          initialSlotTime={firstParam(resolvedSearchParams.hora)}
-          nextSlot={nextSlot}
-          showRoof={
-            resolveCategory(business.category, business.name, ...amenities) === "deportes"
-          }
-        />
-      </div>
+          <div id="horas" className="mt-16 scroll-mt-20 min-[900px]:mt-24">
+            <BusinessServicesSection catalog={catalog} business={business} />
+          </div>
 
-
-      {/* Política de cancelación e información de pago */}
-      <section
-        className="mt-16 grid gap-12 sm:grid-cols-2 min-[900px]:mt-32 min-[900px]:gap-16"
-      >
-        <div className="border-t border-white/10 pt-6">
-          <h2 className="text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#f5f5f7]">
-            Política de cancelación
-          </h2>
-          <p className="mt-3 text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]">
-            {business.cancellation_policy?.trim() ||
-              "Consulta directamente con el negocio para cambios o cancelaciones de última hora."}
-          </p>
-        </div>
-
-        <div className="border-t border-white/10 pt-6">
-          <h2 className="text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#f5f5f7]">
-            Forma de pago
-          </h2>
-          <p className="mt-3 text-[16px] leading-[1.5] text-[#86868b] min-[900px]:text-[17px]">
-            Por el momento no se realizan cobros en línea. El pago se realiza
-            directamente en el lugar al asistir a tu reserva (precios en USD).
-          </p>
-        </div>
-      </section>
+          <section aria-label="Cancelación y pago" className="mt-14 grid gap-10 sm:grid-cols-2 min-[900px]:mt-20 min-[900px]:gap-16">
+            <div>
+              <h2 className={BLOCK_TITLE}>Cancelación</h2>
+              <p className={BLOCK_TEXT}>{business.policy ?? "Para cambiar o cancelar a última hora, avísale directamente al negocio."}</p>
+            </div>
+            <div>
+              <h2 className={BLOCK_TITLE}>Pago</h2>
+              <p className={BLOCK_TEXT}>Directo al negocio, en el lugar. Aquí no se cobra nada. Los precios están en dólares.</p>
+            </div>
+          </section>
         </>
       )}
 
-      {/* Destacados parecidos: se cargan aparte para no demorar la página. */}
-      <Suspense fallback={null}>
-        <FeaturedSuggestions
-          currentId={business.id}
-          category={resolveCategory(business.category, business.name, ...amenities)}
-          listedOnly={serviceList.length === 0 && !business.owner_id}
-        />
-      </Suspense>
+      <FeaturedSuggestions catalog={catalog} business={business} />
     </div>
   );
 }

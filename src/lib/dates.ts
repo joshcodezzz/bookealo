@@ -50,6 +50,15 @@ export function addDaysToDateString(dateStr: string, offsetDays: number): string
   return `${year}-${month}-${day}`;
 }
 
+export type BookingDayOption = {
+  dateStr: string;
+  dayOfWeek: number;
+  weekdayShort: string;
+  weekdayFull: string;
+  dayNumber: number;
+  isToday: boolean;
+};
+
 /**
  * Obtiene los próximos N días a partir de hoy en America/Panama.
  */
@@ -132,15 +141,11 @@ export function formatPanamaDateLong(isoOrDate: string | Date): string {
   }).format(date);
 }
 
-export function formatPanamaDateFromYMD(dateStr: string): string {
-  return formatPanamaDate(buildPanamaISO(dateStr, "12:00:00"));
-}
-
 export function formatPanamaTime(isoOrDate: string | Date): string {
   const date = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
   return new Intl.DateTimeFormat("es-PA", {
     timeZone: PANAMA_TIMEZONE,
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     hour12: true,
   }).format(date);

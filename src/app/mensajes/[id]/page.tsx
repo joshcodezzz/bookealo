@@ -49,7 +49,7 @@ export default async function ConversacionPage({ params }: { params: Promise<{ i
 
       <header className="mb-5 mt-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-[#86868b]">{isOwner ? `Cliente de ${businessName}` : "Negocio"}</p>
+          <p className="text-[14px] font-medium text-[#86868b]">{isOwner ? `Cliente de ${businessName}` : "Negocio"}</p>
           <h1 className="truncate text-[28px] font-semibold tracking-[-0.02em] text-[#f5f5f7] min-[900px]:text-[32px]">
             {otherName}
           </h1>

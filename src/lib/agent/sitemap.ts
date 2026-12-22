@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/site";
 
 /** Fecha de la última revisión del contenido de las páginas fijas. */
-export const STATIC_PAGES_UPDATED = "2026-12-06";
+export const STATIC_PAGES_UPDATED = "2026-12-22";
 
 const STATIC_PAGES: { path: string; priority: number; updated: string }[] = [
   { path: "/", priority: 1, updated: STATIC_PAGES_UPDATED },
@@ -13,8 +13,8 @@ const STATIC_PAGES: { path: string; priority: number; updated: string }[] = [
   { path: "/terminos", priority: 0.3, updated: "2026-11-27" },
 ];
 
-/** Entradas del sitemap: páginas públicas fijas y la página de cada negocio activo. */
-export function sitemapEntries(businesses: { id: string; created_at?: string | null }[]): MetadataRoute.Sitemap {
+/** Entradas del sitemap: páginas públicas fijas y cada negocio activo que no sea de demostración. */
+export function sitemapEntries(businesses: { id: string; createdAt?: string | null; demo?: boolean }[]): MetadataRoute.Sitemap {
   const fixed = STATIC_PAGES.map((page) => ({
     url: absoluteUrl(page.path),
     lastModified: new Date(`${page.updated}T00:00:00.000Z`),
@@ -23,9 +23,9 @@ export function sitemapEntries(businesses: { id: string; created_at?: string | n
   }));
   const seen = new Set<string>();
   const listings = businesses
-    .filter((b) => (seen.has(b.id) ? false : (seen.add(b.id), true)))
+    .filter((b) => (b.demo || seen.has(b.id) ? false : (seen.add(b.id), true)))
     .map((b) => {
-      const created = b.created_at ? new Date(b.created_at) : null;
+      const created = b.createdAt ? new Date(b.createdAt) : null;
       return {
         url: absoluteUrl(`/negocios/${b.id}`),
         ...(created && !Number.isNaN(created.getTime()) ? { lastModified: created } : {}),

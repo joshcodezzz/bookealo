@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { updateOwnerBookingStatusAction } from "@/actions/owner-bookings";
-import type { BookingDayOption } from "@/components/booking/BookingSheet";
 import { OwnerBookingSheet } from "@/components/panel/OwnerBookingSheet";
 import { Badge, BookingStatusBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -22,7 +21,7 @@ import {
 import { ConfirmModal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/States";
 import { formatUSD } from "@/lib/currency";
-import { formatPanamaDate, formatPanamaTimeRange } from "@/lib/dates";
+import { formatPanamaDate, formatPanamaTimeRange, type BookingDayOption } from "@/lib/dates";
 import type { OwnerBookingWithDetails } from "@/lib/owner";
 import type { BusinessRow, ServiceRow } from "@/types/database";
 
@@ -303,9 +302,9 @@ export function OwnerBookingsDashboard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-[#86868b]">
-                      <span className="inline-flex items-center gap-1.5 capitalize text-[#f5f5f7]/80">
+                      <span className="inline-flex items-center gap-1.5 text-[#f5f5f7]/80">
                         <CalendarIcon className="h-3.5 w-3.5 text-[#86868b]" />
-                        {formatPanamaDate(booking.start_time)}
+                        <span className="inline-block first-letter:uppercase">{formatPanamaDate(booking.start_time)}</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-[#f5f5f7]/80 tabular-nums">
                         <ClockIcon className="h-3.5 w-3.5 text-[#86868b]" />

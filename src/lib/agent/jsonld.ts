@@ -1,3 +1,4 @@
+import type { CatalogBusiness } from "@/lib/catalog-types";
 import { CATEGORIES, CATEGORY_ORDER } from "@/lib/categories";
 import { FEATURED_DAYS, FEATURED_PRICE_USD } from "@/lib/featured";
 import { PRO_DAYS, PRO_PRICE_USD } from "@/lib/plans";
@@ -6,6 +7,7 @@ import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
   SITE_NAME,
+  SITE_TAGLINE,
   SITE_URL,
   absoluteUrl,
   siteContact,
@@ -40,9 +42,9 @@ export function homeJsonLd(contact = siteContact()) {
         "@id": orgId,
         name: SITE_NAME,
         url: SITE_URL,
-        logo: absoluteUrl("/opengraph-image"),
+        logo: absoluteUrl("/opengraph-image.jpg"),
         description: SITE_DESCRIPTION,
-        slogan: "Reservas en línea en Panamá",
+        slogan: SITE_TAGLINE,
         address: { "@type": "PostalAddress", ...SITE_ADDRESS },
         areaServed: { "@type": "Country", name: "Panamá" },
         ...(contactPoint ? { contactPoint } : {}),
@@ -57,6 +59,11 @@ export function homeJsonLd(contact = siteContact()) {
         description: SITE_DESCRIPTION,
         inLanguage: "es-PA",
         publisher: { "@id": orgId },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/?q={search_term_string}` },
+          "query-input": "required name=search_term_string",
+        },
       },
       {
         "@type": "Service",
@@ -101,6 +108,28 @@ export function homeJsonLd(contact = siteContact()) {
         ],
       },
     ],
+  };
+}
+
+/** Negocio real que recibe reservas. Las fichas informativas y los de demostración no llevan datos estructurados. */
+export function businessJsonLd(b: CatalogBusiness) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": absoluteUrl(`/negocios/${b.id}`),
+    name: b.name,
+    url: absoluteUrl(`/negocios/${b.id}`),
+    ...(b.description ? { description: b.description } : {}),
+    ...(b.phone ? { telephone: b.phone } : {}),
+    ...(b.maps ? { hasMap: b.maps } : {}),
+    address: { "@type": "PostalAddress", ...SITE_ADDRESS, ...(b.zone ? { streetAddress: b.zone } : {}) },
+    makesOffer: b.services.map((s) => ({
+      "@type": "Offer",
+      price: String(s.price),
+      priceCurrency: "USD",
+      itemOffered: { "@type": "Service", name: s.name },
+    })),
+    potentialAction: { "@type": "ReserveAction", target: absoluteUrl(`/negocios/${b.id}`) },
   };
 }
 

@@ -32,14 +32,14 @@ export function ProfileForm({
       <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-[#f5f5f7]">
         Editar datos de contacto
       </h2>
-      <p className="mt-1.5 text-[13px] text-[#86868b]">
+      <p className="mt-1.5 text-[14px] text-[#86868b]">
         Los negocios verán tu nombre y teléfono cuando solicites una reserva.
       </p>
 
       {state.error && (
         <div
           role="alert"
-          className="mt-5 rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[13px] font-medium text-[#ff6961]"
+          className="mt-5 rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[14px] font-medium text-[#ff6961]"
         >
           {state.error}
         </div>
@@ -48,7 +48,7 @@ export function ProfileForm({
       {state.success && (
         <div
           role="status"
-          className="mt-5 rounded-[14px] border border-[#34c470]/30 bg-[rgba(29,127,69,0.2)] px-4 py-3 text-[13px] font-medium text-[#34c470]"
+          className="mt-5 rounded-[14px] border border-[#34c470]/30 bg-[rgba(29,127,69,0.2)] px-4 py-3 text-[14px] font-medium text-[#34c470]"
         >
           {state.success}
         </div>

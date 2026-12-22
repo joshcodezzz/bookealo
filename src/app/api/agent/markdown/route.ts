@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import {
   MARKDOWN_CONTENT_TYPE,
@@ -13,17 +12,14 @@ import {
   publishMarkdown,
   type MarkdownPage,
 } from "@/lib/agent/markdown";
-import { getPublicCatalog } from "@/lib/catalog";
-import { toCatalogBusinesses } from "@/lib/catalog-view";
-import { resolveCategory } from "@/lib/categories";
+import { getCatalog } from "@/lib/catalog";
+import { minPrice } from "@/lib/catalog-types";
 import { absoluteUrl, siteContact } from "@/lib/site";
-import { getSupabaseEnv } from "@/lib/supabase/env";
-import { parseAmenities, type Database } from "@/types/database";
 
 /**
  * Versión en Markdown de las páginas públicas. El proxy reescribe aquí las peticiones con
- * `Accept: text/markdown` (la dirección que ve el agente no cambia). Solo lee datos públicos con la
- * clave publishable, igual que un visitante sin sesión.
+ * `Accept: text/markdown` (la dirección que ve el agente no cambia). Usa el mismo catálogo público que
+ * las páginas.
  */
 
 function respond(body: string, status: number, canonicalPath: string | null): Response {
@@ -40,15 +36,8 @@ function respond(body: string, status: number, canonicalPath: string | null): Re
 async function pageMarkdown(page: MarkdownPage): Promise<string> {
   switch (page) {
     case "/": {
-      const catalog = await getPublicCatalog();
-      const listings = toCatalogBusinesses(catalog).map((b) => ({
-        id: b.id,
-        name: b.name,
-        zone: b.zone,
-        category: b.category,
-        minPrice: b.minPrice,
-        bookable: !b.listedOnly && b.serviceCount > 0,
-      }));
+      const { businesses } = await getCatalog();
+      const listings = businesses.map((b) => ({ id: b.id, name: b.name, zone: b.zone, category: b.category, minPrice: minPrice(b), bookable: b.services.length > 0, demo: b.demo }));
       return homeMarkdown(listings);
     }
     case "/acerca":
@@ -63,45 +52,23 @@ async function pageMarkdown(page: MarkdownPage): Promise<string> {
   }
 }
 
-async function loadBusiness(id: string) {
-  const { url, publishableKey } = getSupabaseEnv();
-  const supabase = createClient<Database>(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: business } = await supabase
-    .from("businesses")
-    .select("id, name, zone, category, description, amenities, phone, maps_url, cancellation_policy, owner_id")
-    .eq("id", id)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (!business) return null;
-
-  const { data: services } = await supabase
-    .from("services")
-    .select("name, price, slot_duration_minutes")
-    .eq("business_id", id)
-    .eq("is_active", true)
-    .order("price", { ascending: true });
-
-  const amenities = parseAmenities(business.amenities);
-  const list = (services ?? []).map((s) => ({
-    name: s.name,
-    price: Number(s.price),
-    minutes: s.slot_duration_minutes,
-  }));
-  const safeMaps = business.maps_url && /^https?:\/\//i.test(business.maps_url) ? business.maps_url : null;
+async function loadBusiness(id: string): Promise<string | null> {
+  const { businesses } = await getCatalog();
+  const b = businesses.find((item) => item.id === id);
+  if (!b) return null;
   return businessMarkdown({
-    id: business.id,
-    name: business.name,
-    zone: business.zone,
-    category: resolveCategory(business.category, business.name, ...amenities),
-    description: business.description ?? null,
-    amenities,
-    phone: business.phone,
-    mapsUrl: safeMaps,
-    cancellationPolicy: business.cancellation_policy,
-    bookable: list.length > 0,
-    services: list,
+    id: b.id,
+    name: b.name,
+    zone: b.zone,
+    category: b.category,
+    description: b.description,
+    amenities: b.amenities,
+    phone: b.phone,
+    mapsUrl: b.maps,
+    cancellationPolicy: b.policy,
+    bookable: b.services.length > 0,
+    demo: b.demo,
+    services: b.services.map((s) => ({ name: s.name, price: s.price, minutes: s.minutes })),
   });
 }
 

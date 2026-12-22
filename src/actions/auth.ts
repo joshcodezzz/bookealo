@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPostAuthRedirect } from "@/lib/auth";
 import { translateError } from "@/lib/errors";
@@ -44,7 +43,6 @@ export async function loginAction(
 
   const role: UserRole = profile?.role ?? "customer";
 
-  revalidatePath("/", "layout");
   redirect(getPostAuthRedirect(role, next));
 }
 
@@ -71,7 +69,8 @@ export async function registerAction(
   if (password.length < 8) {
     return { error: "La contraseña debe tener al menos 8 caracteres." };
   }
-  if (password !== confirmPassword) {
+  // El formulario deja ver la contraseña en vez de pedirla dos veces.
+  if (confirmPassword && password !== confirmPassword) {
     return { error: "Las contraseñas no coinciden." };
   }
 
@@ -101,13 +100,11 @@ export async function registerAction(
   }
 
   const role: UserRole = "customer";
-  revalidatePath("/", "layout");
   redirect(getPostAuthRedirect(role, next));
 }
 
 export async function logoutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  revalidatePath("/", "layout");
   redirect("/");
 }

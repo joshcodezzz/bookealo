@@ -22,21 +22,23 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
   return (
     <Card className="bk-rise rounded-[24px] p-7 sm:p-8">
       <div className="mb-7">
-        <p className="mb-2 text-[13px] font-medium text-[rgba(245,245,247,0.6)]">
+        <p className="mb-2 text-[14px] font-medium text-[rgba(245,245,247,0.6)]">
           Nueva cuenta
         </p>
         <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-[#f5f5f7]">
           Crear cuenta
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#86868b]">
-          Crea tu cuenta de cliente para reservar canchas y servicios.
+        <p className="mt-2 text-[15px] leading-relaxed text-[#86868b]">
+          {nextPath?.startsWith("/publicar")
+            ? "Con ella subes las fotos y envías tu solicitud. Lo que escribiste ya quedó guardado."
+            : "Para ver tus reservas juntas y cancelarlas sin llamar. Para reservar no hace falta."}
         </p>
       </div>
 
       {state.error && (
         <div
           role="alert"
-          className="mb-5 rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[13px] font-medium text-[#ff6961]"
+          className="mb-5 rounded-[14px] border border-[#ff6961]/30 bg-[rgba(255,69,58,0.14)] px-4 py-3 text-[14px] font-medium text-[#ff6961]"
         >
           {state.error}
         </div>
@@ -45,7 +47,7 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
       {state.success && (
         <div
           role="status"
-          className="mb-5 rounded-[14px] border border-[#34c470]/30 bg-[rgba(29,127,69,0.2)] px-4 py-3 text-[13px] font-medium text-[#34c470]"
+          className="mb-5 rounded-[14px] border border-[#34c470]/30 bg-[rgba(29,127,69,0.2)] px-4 py-3 text-[14px] font-medium text-[#34c470]"
         >
           {state.success}
         </div>
@@ -113,7 +115,7 @@ export function RegisterForm({ nextPath }: { nextPath: string | null }) {
         </div>
       </form>
 
-      <p className="mt-5 text-center text-[13px] leading-[1.45] text-[#86868b]">
+      <p className="mt-5 text-center text-[14px] leading-[1.45] text-[#86868b]">
         Al crear tu cuenta aceptas los{" "}
         <Link href="/terminos" className="bk-ul">
           Términos de uso

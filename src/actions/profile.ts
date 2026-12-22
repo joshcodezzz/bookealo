@@ -52,6 +52,5 @@ export async function updateCustomerProfileAction(
   }
 
   revalidatePath("/perfil");
-  revalidatePath("/", "layout");
   return { success: "Perfil actualizado correctamente." };
 }

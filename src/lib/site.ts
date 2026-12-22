@@ -25,15 +25,17 @@ export const SITE_NAME = "Bookealo";
 export const SITE_TAGLINE = "Reservas en línea en Panamá";
 
 export const SITE_DESCRIPTION =
-  "Reserva canchas, barberías, spas y más servicios por horario en Panamá, sin llamar.";
+  "Reserva por hora a técnicos, limpieza, acarreos, músicos, canchas y más en Panamá. Precios y horas libres a la vista, sin llamar y sin crear cuenta.";
 
 /** Términos de producto que describen Bookealo; también aparecen en el texto del sitio. */
 export const SITE_KEYWORDS = [
   "reservas en línea en Panamá",
-  "reservar canchas en Panamá",
-  "reservas de barberías",
-  "reservas de spas",
-  "agenda de citas para negocios",
+  "limpieza de casas en Panamá",
+  "técnico de aire acondicionado en Panamá",
+  "acarreos y mudanzas en Panamá",
+  "música para eventos en Panamá",
+  "canchas por hora en Panamá",
+  "barberías con reserva en Panamá",
 ];
 
 /** Correo público del equipo (autorizado por el dueño de Bookealo). */

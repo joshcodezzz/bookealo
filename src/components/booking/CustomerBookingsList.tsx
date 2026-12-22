@@ -11,7 +11,7 @@ import { CalendarIcon, ClockIcon, MapPinIcon } from "@/components/ui/Icons";
 import { ConfirmModal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/States";
 import { formatUSD } from "@/lib/currency";
-import { formatPanamaDate, formatPanamaTimeRange } from "@/lib/dates";
+import { formatMinute, longDate, momentAt } from "@/lib/when";
 import type { BookingStatus } from "@/types/database";
 
 export type CustomerBookingItem = {
@@ -24,10 +24,16 @@ export type CustomerBookingItem = {
   businessId: string | null;
   businessName: string;
   businessZone: string | null;
-  businessCoverUrl: string | null;
+  businessCover: string;
   cancellationPolicy: string | null;
   isUpcoming: boolean;
 };
+
+/** «Martes 22 de diciembre» y «4:00 p. m. a 5:00 p. m.» */
+function whenOf(booking: { start_time: string; end_time: string }): { day: string; hours: string } {
+  const [start, end] = [momentAt(Date.parse(booking.start_time)), momentAt(Date.parse(booking.end_time))];
+  return { day: longDate(start.date), hours: `${formatMinute(start.minute)} a ${formatMinute(end.minute)}` };
+}
 
 type CustomerBookingsListProps = {
   bookings: CustomerBookingItem[];
@@ -105,7 +111,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
         <button
           type="button"
           onClick={() => setTab("upcoming")}
-          className={`bk-tx h-[36px] cursor-pointer rounded-full border px-4 text-[13px] font-medium tabular-nums ${
+          className={`bk-tx bk-hit h-[36px] cursor-pointer rounded-full border px-4 text-[14px] font-medium tabular-nums ${
             tab === "upcoming"
               ? "border-transparent bg-[#f5f5f7] text-black"
               : "border-white/[0.09] bg-[#1a1a1c] text-[#86868b] hover:bg-[#222225] hover:text-[#f5f5f7]"
@@ -116,7 +122,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
         <button
           type="button"
           onClick={() => setTab("past")}
-          className={`bk-tx h-[36px] cursor-pointer rounded-full border px-4 text-[13px] font-medium tabular-nums ${
+          className={`bk-tx bk-hit h-[36px] cursor-pointer rounded-full border px-4 text-[14px] font-medium tabular-nums ${
             tab === "past"
               ? "border-transparent bg-[#f5f5f7] text-black"
               : "border-white/[0.09] bg-[#1a1a1c] text-[#86868b] hover:bg-[#222225] hover:text-[#f5f5f7]"
@@ -150,6 +156,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
       ) : (
         <div className="border-t border-white/10">
           {activeList.map((booking) => {
+            const when = whenOf(booking);
             const canCancel =
               booking.isUpcoming &&
               (booking.status === "pending" || booking.status === "confirmed");
@@ -161,12 +168,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
               >
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 flex-1 items-start gap-4">
-                    <Artwork
-                      src={booking.businessCoverUrl}
-                      alt={booking.businessName}
-                      seed={booking.businessId ?? booking.id}
-                      size="sm"
-                    />
+                    <Artwork src={booking.businessCover} alt="" size="sm" />
 
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -189,17 +191,14 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
                         {booking.serviceName}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#86868b]">
-                        <span className="inline-flex items-center gap-1.5 capitalize">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-[#86868b]">
+                        <span className="inline-flex items-center gap-1.5">
                           <CalendarIcon className="h-3.5 w-3.5" />
-                          {formatPanamaDate(booking.start_time)}
+                          {when.day}
                         </span>
                         <span className="inline-flex items-center gap-1.5 tabular-nums">
                           <ClockIcon className="h-3.5 w-3.5" />
-                          {formatPanamaTimeRange(
-                            booking.start_time,
-                            booking.end_time,
-                          )}
+                          {when.hours}
                         </span>
                         {booking.businessZone && (
                           <span className="inline-flex items-center gap-1.5">
@@ -216,7 +215,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
                       <p className="text-[19px] font-semibold tracking-[-0.02em] text-[#f5f5f7] tabular-nums">
                         {formatUSD(booking.total_price)}
                       </p>
-                      <p className="text-[12px] text-[#86868b]">
+                      <p className="text-[14px] text-[#86868b]">
                         Pago en el lugar
                       </p>
                     </div>
@@ -246,7 +245,7 @@ export function CustomerBookingsList({ bookings }: CustomerBookingsListProps) {
         title="¿Cancelar esta reserva?"
         description={
           bookingToCancel
-            ? `Vas a cancelar ${bookingToCancel.serviceName} en ${bookingToCancel.businessName} (${formatPanamaDate(bookingToCancel.start_time)}, ${formatPanamaTimeRange(bookingToCancel.start_time, bookingToCancel.end_time)}). Esta acción no se puede deshacer.${
+            ? `Vas a cancelar ${bookingToCancel.serviceName} en ${bookingToCancel.businessName} (${whenOf(bookingToCancel).day}, ${whenOf(bookingToCancel).hours}). Esta acción no se puede deshacer.${
                 bookingToCancel.cancellationPolicy
                   ? ` Política del negocio: ${bookingToCancel.cancellationPolicy}`
                   : ""

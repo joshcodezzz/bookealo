@@ -4,6 +4,8 @@ import { Card } from "./Card";
 type EmptyStateProps = {
   icon?: ReactNode;
   title: string;
+  /** «h1» cuando esta pantalla es toda la página (no encontrada, error) */
+  heading?: "h1" | "p";
   description?: string;
   action?: ReactNode;
 };
@@ -11,6 +13,7 @@ type EmptyStateProps = {
 export function EmptyState({
   icon,
   title,
+  heading: Heading = "p",
   description,
   action,
 }: EmptyStateProps) {
@@ -21,11 +24,11 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <p className="text-[18px] font-semibold tracking-[-0.02em] text-[#f5f5f7]">
+      <Heading className="text-[18px] font-semibold tracking-[-0.02em] text-[#f5f5f7]">
         {title}
-      </p>
+      </Heading>
       {description && (
-        <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#86868b]">
+        <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[#86868b]">
           {description}
         </p>
       )}
@@ -51,20 +54,6 @@ export function ErrorState({
       <p className="mt-1.5 text-[14px] text-[#f5f5f7]/75">{message}</p>
       {action && <div className="mt-4">{action}</div>}
     </Card>
-  );
-}
-
-export function CardGridSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 min-[900px]:grid-cols-4">
-      {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="animate-pulse space-y-3">
-          <div className="aspect-square w-full rounded-[18px] bg-[#161618]" />
-          <div className="h-4 w-3/4 rounded-md bg-[#1a1a1c]" />
-          <div className="h-3 w-1/2 rounded-md bg-[#161618]" />
-        </div>
-      ))}
-    </div>
   );
 }
 

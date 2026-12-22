@@ -152,6 +152,19 @@ html {
   outline-offset: 3px;
 }
 
+/* La marca `data-member` la pone el guion de <head> si hay cookie de sesión: así no aparece «Iniciar
+   sesión» por un momento a quien ya entró. */
+html[data-member] .guest-only,
+html:not([data-member]) .member-only {
+  display: none;
+}
+
+/* Enlace con búsqueda (`/?q=…`): la portada completa no se asoma antes de los resultados. */
+html[data-filtro] #negocios,
+html[data-filtro] footer {
+  visibility: hidden;
+}
+
 /* Material glass — reservado para capas flotantes (navbar, tabbar, chips sobre portada, barras fijas) */
 .bk-glass {
   background: var(--glass);
@@ -610,8 +623,8 @@ html[data-scrolled] header.bk-glass-nav {
     --shelf-gutter: 22px;
     max-width: 1024px;
     margin-inline: auto;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 5px));
+    mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 5px));
   }
 }
 
@@ -656,30 +669,144 @@ html[data-scrolled] header.bk-glass-nav {
     linear-gradient(160deg, #0a84ff 0%, #0058b8 55%, #002a5c 100%);
 }
 
-/* Carrusel panorámico: la tarjeta activa centrada y las vecinas asomando por los lados. */
-.bk-carousel {
-  container-type: inline-size;
+/* Tarjeta de negocio: nombre y servicio arriba; al pie, las horas libres y el precio. */
+.bk-card-body {
+  display: grid;
+  grid-template: "name name" auto "place place" 1fr "slots price" auto / minmax(0, 1fr) auto;
+  column-gap: 8px;
+  min-width: 0;
 }
 
-.bk-carousel-track {
-  --w: min(82vw, 1060px);
-  display: flex;
-  gap: 12px;
-  width: max-content;
-  transform: translateX(calc((100vw - var(--w)) / 2 - var(--i, 0) * (var(--w) + 12px)));
-  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+.bk-card-name {
+  grid-area: name;
 }
 
-@supports (width: 1cqw) {
-  .bk-carousel-track {
-    --w: min(82cqw, 1060px);
-    transform: translateX(calc((100cqw - var(--w)) / 2 - var(--i, 0) * (var(--w) + 12px)));
+.bk-card-place {
+  grid-area: place;
+}
+
+.bk-card-slots {
+  grid-area: slots;
+  margin-top: 20px;
+}
+
+.bk-card-price {
+  grid-area: price;
+  align-self: center;
+  margin-top: 20px;
+}
+
+/* En los resultados: una fila en el teléfono (caben más y se comparan mejor) y tarjeta alta desde 560 px. */
+.bk-card-fluid {
+  border-radius: 22px;
+}
+
+.bk-card-fluid .bk-card-media {
+  width: clamp(92px, 27vw, 112px);
+  border-radius: 22px 0 0 22px;
+}
+
+.bk-card-fluid .bk-card-body {
+  grid-template: "name price" auto "place place" 1fr "slots slots" auto / minmax(0, 1fr) auto;
+  padding: 14px 16px 14px 14px;
+}
+
+.bk-card-fluid .bk-card-price {
+  align-self: start;
+  margin-top: 0;
+}
+
+@media (max-width: 559px) {
+  .bk-card-fluid .bk-object {
+    object-fit: contain;
+    transform: scale(1.1);
+  }
+
+  /* Si las dos horas no caben en una línea, se ve solo la primera. */
+  .bk-card-fluid .bk-card-slots {
+    flex-wrap: wrap;
+    height: 40px;
+    margin-top: 12px;
+    overflow: clip;
+    overflow-clip-margin: 3px;
   }
 }
 
-.bk-carousel-card {
+@media (min-width: 560px) {
+  .bk-card-fluid {
+    flex-direction: column;
+    border-radius: 28px;
+  }
+
+  .bk-card-fluid .bk-card-media {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .bk-card-fluid .bk-card-body {
+    grid-template: "name name" auto "place place" 1fr "slots price" auto / minmax(0, 1fr) auto;
+    padding: 20px 24px 24px;
+  }
+
+  .bk-card-fluid .bk-card-price {
+    align-self: center;
+    margin-top: 20px;
+  }
+}
+
+/* Hora libre: verde porque quiere decir «disponible». Tocarla abre la reserva con todo elegido. */
+.bk-slot {
+  position: relative;
+  display: inline-flex;
   flex: none;
-  width: var(--w);
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgb(52 196 112 / 0.14);
+  color: #5fdc96;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform var(--dur-quick) var(--spring-smooth),
+    background-color var(--dur-quick) var(--spring-smooth),
+    color var(--dur-quick) var(--spring-smooth);
+}
+
+.bk-slot::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+@media (hover: hover) {
+  .bk-slot:hover {
+    background: #34c470;
+    color: #06210f;
+  }
+}
+
+.bk-slot:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+html[data-theme="light"] .bk-slot {
+  background: rgb(29 122 52 / 0.12);
+  color: #17692d;
+}
+
+@media (hover: hover) {
+  html[data-theme="light"] .bk-slot:hover {
+    background: #1f7a36;
+    color: #ffffff;
+  }
 }
 
 /* Métricas del dueño: material de cristal */
@@ -1062,10 +1189,10 @@ html[data-theme="light"] .bk-key-sheen {
     @apply group-hover:bg-[#e8e8ed];
   }
   :where(html[data-theme="light"]) .bg-\[\#34c470\] {
-    @apply bg-[#248a3d];
+    @apply bg-[#1d7a34];
   }
   :where(html[data-theme="light"]) .bg-\[\#34c470\]\/\[0\.18\] {
-    @apply bg-[#248a3d]/[0.18];
+    @apply bg-[#1d7a34]/[0.18];
   }
   :where(html[data-theme="light"]) .bg-\[\#c7c7cc\] {
     @apply bg-[#86868b];
@@ -1128,25 +1255,25 @@ html[data-theme="light"] .bk-key-sheen {
     @apply hover:border-[#0066cc]/60;
   }
   :where(html[data-theme="light"]) .border-\[\#34c470\] {
-    @apply border-[#248a3d];
+    @apply border-[#1d7a34];
   }
   :where(html[data-theme="light"]) .border-\[\#34c470\]\/20 {
-    @apply border-[#248a3d]/20;
+    @apply border-[#1d7a34]/20;
   }
   :where(html[data-theme="light"]) .border-\[\#34c470\]\/30 {
-    @apply border-[#248a3d]/30;
+    @apply border-[#1d7a34]/30;
   }
   :where(html[data-theme="light"]) .border-\[\#34c470\]\/40 {
-    @apply border-[#248a3d]/40;
+    @apply border-[#1d7a34]/40;
   }
   :where(html[data-theme="light"]) .border-\[\#34c470\]\/45 {
-    @apply border-[#248a3d]/45;
+    @apply border-[#1d7a34]/45;
   }
   :where(html[data-theme="light"]) .border-\[\#34c470\]\/50 {
-    @apply border-[#248a3d]/50;
+    @apply border-[#1d7a34]/50;
   }
   :where(html[data-theme="light"]) .hover\:border-\[\#34c470\] {
-    @apply hover:border-[#248a3d];
+    @apply hover:border-[#1d7a34];
   }
   :where(html[data-theme="light"]) .border-\[\#64d2ff\]\/20 {
     @apply border-[#0071a4]/20;
@@ -1257,10 +1384,10 @@ html[data-theme="light"] .bk-key-sheen {
     @apply text-[#0066cc];
   }
   :where(html[data-theme="light"]) .text-\[\#34c470\] {
-    @apply text-[#248a3d];
+    @apply text-[#1d7a34];
   }
   :where(html[data-theme="light"]) .text-\[\#5be08f\] {
-    @apply text-[#248a3d];
+    @apply text-[#1d7a34];
   }
   :where(html[data-theme="light"]) .text-\[\#64b5ff\] {
     @apply text-[#0066cc];

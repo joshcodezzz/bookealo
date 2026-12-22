@@ -34,7 +34,7 @@ export default async function PerfilPage() {
           <p className="text-[15px] font-semibold text-[#f5f5f7]">
             Cerrar sesión
           </p>
-          <p className="mt-0.5 text-[13px] text-[#86868b]">
+          <p className="mt-0.5 text-[14px] text-[#86868b]">
             Sal de tu cuenta en este dispositivo.
           </p>
         </div>
