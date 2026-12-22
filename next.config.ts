@@ -15,7 +15,15 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+// Solo se optimizan las fotos de nuestro propio almacenamiento.
+const storage = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL("/storage/v1/object/public/**", process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
+
 const nextConfig: NextConfig = {
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: storage ? [storage] : [],
+    minimumCacheTTL: 2678400,
+  },
   // Direcciones en inglés que los agentes buscan para verificar el negocio: muestran la misma página.
   async rewrites() {
     return [
@@ -32,7 +40,9 @@ const nextConfig: NextConfig = {
     const varyAccept = [{ key: "Vary", value: "Accept" }];
     return [
       { source: "/:path*", headers: securityHeaders },
-      ...["/", "/acerca", "/contacto", "/privacidad", "/terminos", "/publicar", "/about", "/contact", "/privacy", "/terms", "/negocios/:id"].map(
+      // Portadas y textura del cielo: nombres fijos, casi nunca cambian.
+      { source: "/:folder(renders|sky)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] },
+      ...["/", "/acerca", "/contacto", "/privacidad", "/terminos", "/publicar", "/about", "/contact", "/privacy", "/terms", "/negocios/:id", "/categoria/:slug"].map(
         (source) => ({ source, headers: varyAccept }),
       ),
     ];

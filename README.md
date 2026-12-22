@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bookealo
 
-## Getting Started
+Reserva por hora de gente y lugares en Panamá: técnicos, músicos, limpieza, canchas, clases y más. Quien reserva no necesita cuenta; quien ofrece publica gratis y sin comisión.
 
-First, run the development server:
+Hecho con Next.js 16, React 19, Tailwind 4 y Supabase. Se publica solo en Vercel al unir cambios en `main`.
+
+## Correrlo
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Necesita un `.env.local` con, como mínimo, `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Las demás variables encienden funciones:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Función | Variables |
+| --- | --- |
+| Buscador y sugerencias con IA | `AI_API_KEY` (o `DEEPSEEK_API_KEY`), `AI_BASE_URL`, `AI_MODEL` |
+| Correos | `RESEND_API_KEY`, `EMAIL_FROM` |
+| Recordatorios y avisos | `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` |
+| WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_OWNER_TEMPLATE` |
+| Cobro de planes | `YAPPY_*`, `TILOPAY_*` |
+| Dirección del sitio | `NEXT_PUBLIC_SITE_URL` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sin ellas la app funciona: el buscador usa su propio motor y los avisos se omiten.
 
-## Learn More
+## Dónde está cada cosa
 
-To learn more about Next.js, take a look at the following resources:
+- `src/app`: páginas y rutas. Las públicas son estáticas.
+- `src/lib/search`: el buscador (corre en el navegador).
+- `src/lib/slots.ts`: qué horas están libres.
+- `src/lib/sky.ts` y `src/components/sky`: el cielo de la portada y los colores de cada hora.
+- `src/actions`: todo lo que escribe en la base de datos.
+- `supabase/migrations`: estructura de la base de datos, en orden.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Antes de publicar
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npx tsc --noEmit -p . && npx eslint src && npm test && npx next build
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Las reglas de diseño, velocidad y seguridad están en `AGENTS.md`.

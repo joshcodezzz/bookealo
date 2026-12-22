@@ -17,6 +17,7 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - `npx tsc --noEmit -p .`, `npx eslint src` y `npm test` sin errores.
 - Si cambias lógica de reservas, horarios, CRM o búsqueda, agrega o ajusta su prueba en `src/lib/__tests__/`.
 - Mira la pantalla en modo noche y en modo día, en escritorio (1280 px) y en teléfono (390 px).
+- `npx next build`: las páginas públicas tienen que seguir estáticas (ver «Velocidad»).
 
 ## Seguridad y datos personales
 
@@ -24,18 +25,41 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - Pagos: el precio lo fija la base de datos (`start_plan_payment`) y solo el servidor confirma un pago (`settle_plan_payment`). Nunca activar un plan con lo que llega en la dirección de retorno sin verificarlo.
 - Cada tabla nueva lleva RLS activado y sus políticas en la misma migración. Los cambios de estructura van como migración, no como SQL suelto.
 - Toda acción del servidor comprueba sesión y rol antes de tocar datos, y valida longitudes de lo que recibe.
-- La IA (búsqueda y sugerencias) nunca recibe nombres, correos, teléfonos ni ids de usuario.
+- La IA (búsqueda y sugerencias) nunca recibe correos, teléfonos ni ids de usuario.
 - El origen de cada reserva (`bookings.source`) lo fija la base de datos; no se puede cambiar desde la app.
-- Nada de tarjetas reales: `/pago-demo` es una demostración y `PAYMENT_DEMO_ENABLED` debe estar apagado antes de lanzar.
+- Nada de tarjetas reales: `/pago-demo` es una demostración y está apagada con `PAYMENT_DEMO_ENABLED = false`.
 
-## Diseño
+## Diseño: el tiempo es el producto
 
-- Colores en el código: usa los del modo noche ya existentes (`text-[#f5f5f7]`, `text-[#86868b]`, `bg-[#111113]`, `bg-[#1a1a1c]`, `border-white/[0.09]`, azul `#0071e3`/`#2997ff`…). El modo día los cambia con la capa generada al final de `src/app/globals.css`. Si usas un color nuevo, agrégale su equivalente claro a esa capa; si no, en modo día se verá mal.
-- Texto sobre fotos: `text-white`, nunca `text-[#f5f5f7]` (ese cambia a oscuro en modo día).
-- Ley de Hick: como máximo dos acciones por bloque y cinco categorías visibles antes de "Más".
-- Botones y enlaces táctiles de al menos 44 px. Respetar `prefers-reduced-motion`.
-- Teléfono: si un control se ve más chico que 44 px, agrégale la clase `bk-hit` (área táctil invisible). Los campos van a 16 px en pantallas táctiles, o el iPhone hace zoom. Usa `min-h-dvh`, no `min-h-screen`, y respeta `var(--sat)`/`var(--sab)` en lo que va pegado arriba o abajo.
-- No usar marcas, imágenes ni textos de terceros (Apple, X, etc.): de las referencias solo se toma la estructura.
+- La identidad sale de una idea: reservar es elegir una hora. La portada muestra la bahía de Panamá a la hora real, la página se ve de día o de noche según esa hora, y cada turno lleva un disco con el cielo de ese momento. Todo sale de una sola tabla: `src/lib/sky.ts`. No agregues otra paleta.
+- Color: usa los nombres del tema (`bg-ground`, `bg-panel`, `bg-raised`, `text-ink`, `text-sub`, `border-line`, `text-bad`, `text-good`, `text-warn`, `bg-accent text-onaccent`). Están definidos para los dos modos en `src/app/globals.css`. Nada de hex sueltos en los componentes: se verían mal en uno de los modos.
+- Cada categoría tiene su color (`CATEGORY_TONE`), el mismo del fondo de sus fotos. Encima va siempre su `ink`, que ya cumple contraste.
+- Letra: una sola familia variable, Bookealo Sans (derivada de Mona Sans, licencia en `src/app/fonts/OFL.txt`). Titulares con `display` (ancha), nombres y precios con `wide`, texto normal sin clase. Mínimo 14 px. No usar cifras tabulares: en esta letra llevan el cero tachado.
+- Sin antetítulos, sin mayúsculas sostenidas, sin «A · B · C», sin flechas en los enlaces, sin tarjetas idénticas en fila. Las listas de horas son filas con una línea, no tarjetas.
+- Texto: español de Panamá, frases cortas, sin «plataforma», «gestión» ni tecnicismos. Un botón dice lo que pasa al tocarlo («Reservar por $45»). Sin signos de exclamación.
+- Ley de Hick: una acción principal por pantalla y nunca un paso que se pueda adivinar. Tocar una hora libre abre la reserva con todo elegido; no agregar pantallas intermedias.
+- Áreas táctiles de 44 px (`bk-hit` si el control se ve más chico) y campos de 16 px o más, o el iPhone hace zoom. Respeta `var(--sat)` y `var(--sab)`.
+- Movimiento: ease-out, menos de 300 ms (hojas hasta 380). Nada aparece al hacer scroll ni se repite en bucle, salvo el agua y las nubes de la portada, que se detienen fuera de pantalla y con movimiento reducido. La foto de un negocio se convierte en su portada al abrirlo (`ViewTransition` con `portada-<id>`): ese nombre no puede repetirse en la misma página.
+- Fotos de demostración: renders propios en `public/renders/<nombre>-{320,640,1280}.avif`. Las fotos de los dueños pasan por `Cover`, que las sirve al tamaño justo.
+
+## Velocidad
+
+- Las páginas públicas son estáticas y salen de la red de entrega. **No leer cookies, cabeceras ni la hora en su código de servidor** (tampoco en `src/app/layout.tsx`): una sola lectura las vuelve dinámicas y se pierde todo. Compruébalo en la tabla de `next build`: `/`, `/buscar`, `/categoria/*` y `/negocios/*` deben salir con ○ o ●.
+- La hora, el modo y los colores del cielo los pone `src/lib/boot-script.ts` antes de pintar. La sesión se lee en el navegador con `useSession()` y solo para mostrar cosas; los permisos se comprueban siempre en el servidor.
+- Un solo catálogo: `getCatalog()` hace una consulta (`get_public_catalog`), guardada 60 s con la etiqueta `catalog`. Las horas libres se calculan en el navegador con `src/lib/slots.ts`; el servidor las repite antes de guardar y hay una prueba que compara las dos cuentas.
+- Si cambias algo público (negocios, servicios, horarios), llama a `refreshCatalog()`; después de una reserva, a `markCatalogStale()`. No uses `revalidatePath("/")`.
+- Lo que no se ve al abrir se descarga después: el dibujo del cielo, la hoja de reserva y el buscador.
+
+## Buscador
+
+- El motor corre en el navegador (`src/lib/search/`): conceptos con palabras panameñas (`concepts.ts`), fechas y horas en español (`time.ts`), zonas y vecinas (`zones.ts`) y resultados con turnos que de verdad están libres (`engine.ts`).
+- La IA (`/api/ai-search`) solo entra si `needsHelp` dice que no se entendió. Elige números de la lista pública de servicios; nunca escribe texto que vea la persona, y `parseReading` descarta lo que no exista. La frase va sin correos ni teléfonos.
+- Cuando una frase real falle, agrégala al banco de `src/lib/__tests__/search.test.ts` y arregla el concepto; no pongas excepciones en la interfaz.
+- Si no hay nada exacto se dice por qué (hora, zona, precio o nadie lo ofrece) y se muestra lo más cercano. Nunca fingir una coincidencia.
+
+## Reserva sin cuenta
+
+- `/reserva/<id>`: el id es la llave (UUID aleatorio). Las funciones `get_guest_booking` y `cancel_guest_booking` solo tocan reservas sin cuenta y nunca devuelven teléfono ni apellido. No enlazar esa dirección desde páginas públicas ni agregarla al sitemap.
 
 ## Destacado y avisos
 
@@ -52,16 +76,7 @@ Bookealo es un marketplace de reservas para Panamá (Next.js 16 + Supabase). Tod
 - El Markdown, `llms.txt` y el JSON-LD (`src/lib/agent/jsonld.ts`) solo llevan datos públicos y reales: nunca clientes, nunca precios ni horarios de fichas informativas.
 - `/about`, `/contact`, `/privacy` y `/terms` son reescrituras (`next.config.ts`) de las páginas en español.
 
-## Negocios reales
+## Negocios reales y de demostración
 
 - Un negocio real que no se ha unido solo puede aparecer como ficha informativa: sin precios ni horarios inventados y sin poder reservar.
-
-### Diseño y movimiento (unslop, Impeccable, Emil Kowalski, taste-skill)
-
-- Movimiento: entrar o salir con ease-out (`--spring-smooth`), nunca ease-in ni rebote. UI por debajo de 300ms; hojas y diálogos hasta 420ms.
-- Solo el encabezado de cada página entra una vez al cargar (`bk-rise`, 360ms, 8px). Las tarjetas y filas no aparecen al hacer scroll. Sin parallax, sin brillos que siguen al cursor y sin inclinación. Única excepción: el login (`AuthPortal`), que se ve pocas veces. Su entrada ocurre una sola vez, nada se repite en bucle, y la luz y el emblema siguen al cursor con suavidad; el bucle se detiene solo al asentarse.
-- Hover: una tarjeta enlazada sube 2px; los botones cambian de color, sin crecer. Al presionar, `scale(0.97–0.985)`.
-- No se anima lo que se usa decenas de veces al día (barra inferior, atajos).
-- Movimiento reducido: nada se desplaza, pero los cambios de color y de estado se siguen viendo.
-- Etiquetas en tipo oración, sin mayúsculas ni tracking ancho; texto secundario con contraste AA (mínimo `rgba(245,245,247,0.6)` en noche).
-- Superficies planas con línea fina; sin cristal con brillo interior, gradientes decorativos, emoji ni violeta. Copy concreto, sin "en segundos", "fácil", signos de exclamación.
+- Los ficticios llevan `businesses.is_demo = true`. La app lo dice en su página, en la reserva y en el boleto, y los deja fuera de buscadores y del sitemap. No quitar ese aviso. Antes de lanzar, ocultarlos o borrarlos.
